@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulacro de test — servidores web, bloque 3.2.1: HTTPS y control de acceso</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e2e4e9;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --good: #16a34a;
+    --good-bg: #dcfce7;
+    --bad: #dc2626;
+    --bad-bg: #fee2e2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .app {
+    width: 100%;
+    max-width: 720px;
+  }
+  header.top {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header.top h1 {
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+  }
+  header.top p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  #start-screen p { color: var(--muted); line-height: 1.5; }
+  .btn {
+    display: inline-block;
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:disabled { background: #b9c3d6; cursor: not-allowed; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--brand);
+    border: 1px solid var(--brand);
+  }
+  .btn.secondary:hover { background: #eff4ff; }
+  .btn-row { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .progress-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--brand);
+    transition: width 0.2s ease;
+  }
+  .question-text {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0 0 20px;
+    line-height: 1.4;
+  }
+  .options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 0.98rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .option:hover:not(.disabled) { border-color: var(--brand); }
+  .option.disabled { cursor: default; }
+  .option .letter {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .option.correct { border-color: var(--good); background: var(--good-bg); }
+  .option.correct .letter { background: var(--good); color: #fff; }
+  .option.incorrect { border-color: var(--bad); background: var(--bad-bg); }
+  .option.incorrect .letter { background: var(--bad); color: #fff; }
+  code {
+    background: #eef0f4;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.9em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .option.correct code, .option.incorrect code { background: rgba(255,255,255,0.6); }
+
+  .footer-row {
+    margin-top: 22px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #results-screen .score-box {
+    text-align: center;
+    padding: 20px 0 8px;
+  }
+  #results-screen .score-number {
+    font-size: 2.6rem;
+    font-weight: 800;
+  }
+  #results-screen .score-label {
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .review-item {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .review-item:first-of-type { border-top: none; margin-top: 8px; }
+  .review-q {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.98rem;
+  }
+  .review-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .review-badge.ok { background: var(--good-bg); color: var(--good); }
+  .review-badge.ko { background: var(--bad-bg); color: var(--bad); }
+  .review-line { font-size: 0.9rem; color: var(--muted); margin: 2px 0; }
+  .review-line .val-ok { color: var(--good); font-weight: 600; }
+  .review-line .val-ko { color: var(--bad); font-weight: 600; }
+  .explanation {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--brand);
+    background: #eff4ff;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .explanation:empty { display: none; }
+  .explanation p { margin: 0 0 8px; }
+  .explanation p:last-child { margin-bottom: 0; }
+  .explanation .ref { color: var(--muted); font-size: 0.85rem; }
+  .review-item .explanation { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Simulacro de test — servidores web, bloque 3.2.1: HTTPS y control de acceso</h1>
+    <p>20 preguntas al azar del banco de 80 · Despliegue de Aplicaciones Web (0614)</p>
+  </header>
+
+  <div class="card">
+
+    <div id="start-screen" class="screen active">
+      <p>Se elegirán <strong>20 preguntas al azar</strong> de las 80 disponibles, en orden aleatorio. Tras responder cada una verás si has acertado, y al final tendrás tu nota junto con un repaso completo.</p>
+      <div class="btn-row">
+        <button class="btn" id="start-btn">Empezar simulacro</button>
+      </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+      <div class="progress-wrap">
+        <span id="progress-label">Pregunta 1/20</span>
+        <span id="score-label">Aciertos: 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <p class="question-text" id="question-text"></p>
+      <ul class="options" id="options-list"></ul>
+      <div class="explanation" id="explanation"></div>
+      <div class="footer-row">
+        <button class="btn" id="next-btn" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <div id="results-screen" class="screen">
+      <div class="score-box">
+        <div class="score-number" id="score-number">0/20</div>
+        <div class="score-label" id="score-percent">0%</div>
+      </div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn" id="restart-btn">Repetir con otras 20 preguntas</button>
+      </div>
+      <div id="review-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [{"n": 1, "q": "Un alumno entra a una web por HTTP desde una wifi abierta de la biblioteca. Otro usuario de la misma wifi captura el tráfico y lee la página completa. ¿Qué garantía de HTTPS habría impedido **específicamente** esa lectura?", "opts": ["La integridad: con ella el tráfico sigue siendo legible, pero se detecta que alguien lo ha leído.", "La confidencialidad: el contenido viaja cifrado y quien captura solo ve datos ilegibles.", "La autenticidad: el certificado impide que otros equipos de la red vean los paquetes del servidor.", "La disponibilidad: HTTPS reparte la carga y evita que otros equipos escuchen la conexión."], "correct": 1, "exp": "La confidencialidad es la garantía de que nadie en el camino puede **leer** el contenido. La integridad detecta modificaciones (no impide leer) y la autenticidad prueba que el servidor es quien dice ser; la disponibilidad no es una garantía de TLS.", "ref": "Apartado de la teoría: §1."}, {"n": 2, "q": "En la práctica 2.1 la autenticación básica enviaba `usuario:contraseña` en Base64. Un compañero dice: «Base64 ya es un cifrado, no hace falta HTTPS». ¿Cuál es la respuesta correcta?", "opts": ["Base64 es cifrado simétrico débil: HTTPS lo sustituye por un cifrado más largo, pero es equivalente.", "Base64 cifra solo la contraseña y no el usuario, así que HTTPS hace falta para proteger el nombre.", "Base64 es seguro si la contraseña supera los 12 caracteres; HTTPS solo añade la identidad del servidor.", "Base64 es una codificación reversible sin clave: quien capture la cabecera la decodifica al instante."], "correct": 3, "exp": "Base64 no usa ninguna clave: es solo una forma de representar bytes como texto. `echo YW5hOnNlY3JldG8= | base64 -d` devuelve `ana:secreto`. Solo el cifrado de TLS evita que se lea en tránsito.", "ref": "Apartado de la teoría: §1."}, {"n": 3, "q": "TLS combina cifrado asimétrico y simétrico. ¿Qué papel tiene cada uno?", "opts": ["El simétrico acuerda el secreto inicial por ser más seguro; el asimétrico cifra el tráfico por admitir más datos.", "El asimétrico cifra todo el tráfico y el simétrico solo se encarga de firmar el certificado del servidor.", "El asimétrico acuerda un secreto con un desconocido y comprueba identidades; el simétrico cifra el tráfico.", "Los dos cifran el tráfico a la vez: el asimétrico la cabecera HTTP y el simétrico el cuerpo de la respuesta."], "correct": 2, "exp": "El cifrado asimétrico (par de claves pública y privada) es lento pero resuelve el problema de acordar una clave con alguien al que no conoces. Una vez acordada la clave de sesión, se usa cifrado simétrico por su velocidad.", "ref": "Apartado de la teoría: §2."}, {"n": 4, "q": "Un único Nginx con una sola IP aloja `a.alumno.me` y `b.alumno.me`, cada uno con su propio certificado. ¿Qué mecanismo del *handshake* permite que el servidor elija el certificado correcto **antes** de enviar nada cifrado?", "opts": ["El SNI: el cliente indica el nombre del sitio en su primer mensaje, antes de recibir el certificado.", "La cabecera `Host` de HTTP, que se lee dentro del túnel antes de que el servidor elija su certificado.", "El puerto de destino, que es distinto para cada certificado que el servidor tiene configurado.", "El campo SAN, que el cliente envía al servidor para que compare los nombres antes de responder."], "correct": 0, "exp": "La cabecera `Host` es HTTP y viaja dentro del túnel, cuando el certificado ya se ha enviado. Por eso TLS incluye el **SNI** en el primer mensaje del cliente, y el servidor puede escoger el certificado del nombre pedido.", "ref": "Apartado de la teoría: §2."}, {"n": 5, "q": "¿Qué comprueba el navegador al recibir el certificado del servidor?", "opts": ["Que la cadena llega a una CA raíz de confianza, que no ha caducado y que el nombre coincide con el SAN.", "Que el certificado está firmado por el propio servidor y que su clave privada coincide con la pública.", "Que el puerto es el 443 y que el certificado tiene una duración inferior a 90 días de validez.", "Que el servidor responde además con una cabecera `Strict-Transport-Security` con un plazo válido."], "correct": 0, "exp": "Verifica la firma en cadena hasta una raíz que ya trae instalada, las fechas de validez y que el nombre pedido figure en el *Subject Alternative Name*. La clave privada no la ve nunca.", "ref": "Apartado de la teoría: §2."}, {"n": 6, "q": "Visitas `https://alumno.me/`, pero el certificado del servidor tiene como único SAN `www.alumno.me`. La cadena y las fechas son correctas. ¿Qué ocurre?", "opts": ["Un aviso por nombre no coincidente: el SAN solo incluye `www.alumno.me`, no el nombre visitado.", "La conexión se acepta: un certificado de `www` vale siempre para el dominio sin `www` del mismo sitio.", "La conexión se acepta, pero sin cifrado, porque el nombre no coincide con el del certificado.", "El servidor reintenta la conexión con el certificado de la CA raíz que firmó el de `www`."], "correct": 0, "exp": "El nombre visitado debe estar en el SAN. Por eso al pedir certificados se incluyen todos los nombres: `-d alumno.me -d www.alumno.me`.", "ref": "Apartado de la teoría: §2."}, {"n": 7, "q": "Un navegador confía en tu certificado sin haber visto nunca tu servidor. ¿En qué se basa esa confianza?", "opts": ["En que el servidor lo envía por el puerto 443, un puerto reservado a servidores de confianza.", "En que una CA raíz que ya tiene instalada firmó, directa o indirectamente, ese certificado.", "En que el certificado se guarda en el disco del servidor con permisos de acceso restringidos.", "En que el certificado incluye la clave privada del servidor, que solo él puede conocer."], "correct": 1, "exp": "Es una cadena de confianza: raíz → intermedia → servidor. El navegador solo confía en unas pocas raíces preinstaladas.", "ref": "Apartado de la teoría: §2."}, {"n": 8, "q": "Una cookie de sesión marcada con el atributo `Secure` no se envía por una conexión HTTP normal. ¿Qué implica esto al desplegar la aplicación en producción?", "opts": ["Que hay que quitar el atributo `Secure` en cuanto se activa HTTPS, porque ya no hace falta.", "Que la cookie solo es válida si el servidor usa HTTP/2 en lugar de HTTP/1.1.", "Que la aplicación debe servirse por HTTPS: sin él, el navegador no devolvería esa cookie.", "Que la cookie se cifra con Base64 antes de enviarse para poder viajar por cualquier canal."], "correct": 2, "exp": "`Secure` indica al navegador que solo envíe la cookie por canales cifrados. Con HTTPS desaparecía el problema de la práctica 2.1.", "ref": "Apartado de la teoría: §1."}, {"n": 9, "q": "Alguien intercepta una respuesta HTTPS y cambia un byte del cuerpo. ¿Qué garantía de TLS hace que el cliente lo detecte?", "opts": ["La integridad: cada registro lleva un código de autenticación y, si se altera, la conexión falla.", "La confidencialidad: el atacante no puede ver el byte, así que tampoco podría modificarlo.", "La autenticidad: el certificado del servidor cambiaría si se altera un solo byte del cuerpo.", "La compresión: gzip rechaza automáticamente las respuestas que han sido modificadas."], "correct": 0, "exp": "Integridad = nadie puede modificar los datos sin que se note. Cifrar no basta por sí solo: hace falta autenticar cada mensaje.", "ref": "Apartado de la teoría: §1."}, {"n": 10, "q": "¿Por qué se configura `ssl_protocols TLSv1.2 TLSv1.3;` en lugar de dejar los valores por defecto de un servidor antiguo?", "opts": ["Las anteriores están rotas: un cliente que solo habla TLS antiguo es rechazado en el *handshake*.", "TLS 1.2 y 1.3 son las únicas versiones compatibles con HTTP/2 y con los certificados RSA.", "Nginx no puede servir HTTP sobre TLS 1.0 por limitaciones del motor de la versión 1.30.", "Las versiones anteriores consumen más memoria y ralentizan el reparto de carga del servidor."], "correct": 0, "exp": "TLS 1.0 y 1.1 y SSL tienen vulnerabilidades conocidas. Limitar los protocolos hace que esos clientes no puedan negociar.", "ref": "Apartado de la teoría: §4.1."}, {"n": 11, "q": "Un certificado **autofirmado**, ¿qué ofrece y qué no?", "opts": ["Cifra con menos fuerza que uno de CA, porque no usa un par de claves pública y privada.", "No cifra la conexión: solo sirve para identificar al servidor durante las pruebas.", "Es de confianza si el navegador está en la misma red local que el propio servidor.", "Cifra igual que cualquier otro, pero nadie lo avala: el navegador avisa por falta de cadena de confianza."], "correct": 3, "exp": "El cifrado es el mismo. Lo que falta es la garantía de autenticidad, porque ninguna CA conocida lo firma.", "ref": "Apartado de la teoría: §3.1."}, {"n": 12, "q": "¿Qué hace `mkcert` y por qué evita los avisos del navegador en desarrollo?", "opts": ["Pide certificados gratuitos a Let's Encrypt usando el dominio `localhost` y los instala solo.", "Crea una CA local, instala su raíz en el sistema y firma certificados locales ya de confianza.", "Desactiva la verificación de certificados del navegador mientras dura la sesión de desarrollo.", "Genera certificados autofirmados con una validez de 10 años para cada nombre del equipo."], "correct": 1, "exp": "mkcert hace automáticamente lo que haces con `openssl` a mano: una mini-CA más la instrucción de confiar en ella.", "ref": "Apartado de la teoría: §3.1."}, {"n": 13, "q": "¿Qué contiene exactamente una CSR (*Certificate Signing Request*)?", "opts": ["El nombre (por ejemplo, `CN=localhost`) y la clave **pública** del servidor, firmados con su privada.", "La clave privada y el certificado de la CA que debe firmarla, para que pueda emitirlo después.", "Solo el nombre del dominio; la clave se genera cuando la CA emite el certificado definitivo.", "El certificado ya firmado por el propio servidor, a falta de añadir la cadena intermedia."], "correct": 0, "exp": "La CSR es una petición: nombre + clave pública. La clave privada se queda en el servidor y nunca se envía a la CA.", "ref": "Apartado de la teoría: §3.1."}, {"n": 14, "q": "En la práctica has creado `ca.key`, `ca.crt`, `web.key`, `web.csr` y `web.crt`. Quieres que un compañero confíe en tu servidor. ¿Qué fichero le das?", "opts": ["`web.key`: con la clave privada del servidor podrá comprobar que `web.crt` es un certificado auténtico.", "`ca.key`: es la clave de la CA y le permite verificar todos los certificados que ella emita.", "`ca.crt`: el certificado de la CA, para que lo añada como confiable. Las claves `.key` no se comparten.", "`web.csr`: contiene la información necesaria para que pueda validar el servidor por su cuenta."], "correct": 2, "exp": "Para confiar en una CA basta su **certificado público**. La clave privada de la CA permitiría emitir certificados falsos.", "ref": "Apartado de la teoría: §3.1."}, {"n": 15, "q": "Se filtra por error el fichero `web.key` de un servidor, y solo ese. ¿Qué puede hacer quien lo consiga?", "opts": ["Nada, porque sin la CSR original no se puede aprovechar la clave de ninguna manera.", "Emitir certificados válidos para otros dominios, porque esa clave sirve también para firmar.", "Hacerse pasar por ese servidor con su certificado legítimo y descifrar lo que capture asociado a esa clave.", "Modificar el certificado `web.crt` para cambiar el nombre del servidor sin que la CA lo note."], "correct": 2, "exp": "El certificado es público; lo que lo hace valer es la clave privada. Quien la tenga puede demostrar ser el servidor. Hay que revocar el certificado y generar otro par de claves.", "ref": "Apartado de la teoría: §3.1."}, {"n": 16, "q": "Emites un certificado con `-extfile ext.cnf` donde `ext.cnf` contiene `subjectAltName=DNS:localhost`. ¿Para qué sirve ese fichero?", "opts": ["Para definir la clave privada del servidor sin tener que escribirla en la línea de comandos.", "Para indicar la fecha de caducidad del certificado y su número de serie antes de emitirlo.", "Para añadir la cadena intermedia al certificado final que el servidor enviará a los clientes.", "Para incluir el SAN: el campo con el que los clientes comprueban que el nombre visitado coincide."], "correct": 3, "exp": "Sin SAN, los clientes modernos rechazan el certificado aunque el `CN` coincida.", "ref": "Apartado de la teoría: §3.1."}, {"n": 17, "q": "El servidor tiene un certificado firmado por una CA **intermedia**. ¿Qué debe enviar al cliente para que la verificación funcione?", "opts": ["Solo su certificado: el cliente descargará la intermedia por sí solo cuando la necesite.", "Su certificado, la intermedia y la raíz, y además la clave privada de la propia intermedia.", "Su certificado y el de la intermedia; la raíz no hace falta, el cliente ya la tiene instalada.", "Solo la intermedia: es la que firma, y el certificado del servidor se deduce de ella."], "correct": 2, "exp": "Algunos clientes no descargan intermedias y fallan con «unable to verify the first certificate». Por eso Let's Encrypt entrega `fullchain.pem`.", "ref": "Apartado de la teoría: §2."}, {"n": 18, "q": "Lees la salida de `openssl x509 -in web.crt -noout -subject -issuer`: `subject=CN=localhost` e `issuer=CN=localhost`. ¿Qué indica?", "opts": ["Que lo emitió una CA intermedia que tiene el mismo nombre que el servidor al que protege.", "Que es un certificado de validación extendida (EV), porque identifica a la organización.", "Que ha caducado, porque el emisor ya no existe y no puede confirmar la identidad.", "Que el certificado es autofirmado: el sujeto y el emisor son el mismo, se firma a sí mismo."], "correct": 3, "exp": "En un certificado autofirmado el emisor coincide con el sujeto: se firma a sí mismo.", "ref": "Apartado de la teoría: §3.1."}, {"n": 19, "q": "Un certificado DV, uno OV y uno EV, ¿qué diferencia hay en el cifrado de la conexión?", "opts": ["El EV usa claves más largas, y el DV cifra solo la contraseña de los formularios.", "El OV cifra solo los formularios del sitio, y el EV cifra la web completa.", "Ninguna: los tres cifran igual; cambia lo que la CA verifica (dominio, organización o extendida).", "El DV no cifra nada: solo prueba que el dominio existe y que responde a peticiones."], "correct": 2, "exp": "Los tipos DV/OV/EV describen cuánta verificación hizo la CA sobre el solicitante, no la fuerza del cifrado.", "ref": "Apartado de la teoría: §3.3."}, {"n": 20, "q": "Una mini-CA emite `web.crt`. `curl https://localhost/` falla con error 60, pero `curl --cacert ca.crt https://localhost/` funciona. ¿Qué has cambiado con `--cacert`?", "opts": ["Has desactivado la verificación del certificado, que es lo que provocaba el error de la CA.", "Has cambiado el protocolo de TLS 1.3 a TLS 1.2, que la CA de clase sí admite.", "Has enviado al servidor el certificado de la CA para que lo vuelva a firmar con su clave.", "Le has dicho en qué CA confiar: el certificado lo firma una CA que no estaba en su lista."], "correct": 3, "exp": "`-k` desactivaría la verificación; `--cacert` mantiene la verificación y añade una CA de confianza.", "ref": "Apartado de la teoría: §4.4."}, {"n": 21, "q": "¿Por qué la clave privada del servidor **no** debe subirse a un repositorio git?", "opts": ["Git no puede almacenar ficheros binarios de más de 1 KB y la clave privada superaría ese tamaño.", "El certificado quedaría inválido al cambiar su hash cuando git lo guarda en el repositorio.", "Quien acceda al repositorio podría suplantar al servidor, y git conserva el fichero aunque se borre.", "La clave privada caduca a los 90 días y el repositorio quedaría con un fichero obsoleto."], "correct": 2, "exp": "Una clave privada publicada se considera comprometida: hay que revocar el certificado y emitir uno nuevo.", "ref": "Apartado de la teoría: §3.1."}, {"n": 22, "q": "¿Qué relación hay entre CSR, clave privada y certificado final?", "opts": ["La CA genera la clave privada y la envía junto con el certificado una vez validada la CSR.", "La clave privada genera la CSR; la CA la firma y devuelve el certificado, útil solo con esa clave.", "El certificado se obtiene directamente de la clave privada, sin necesidad de pasar por una CSR.", "La CSR sustituye al certificado hasta que la CA lo revisa y entrega el definitivo."], "correct": 1, "exp": "El orden es: clave privada → CSR → firma de la CA → certificado.", "ref": "Apartado de la teoría: §3.1."}, {"n": 23, "q": "Let's Encrypt comprueba que controlas el dominio con el reto HTTP-01. ¿Qué necesita para ello?", "opts": ["Un certificado previo de otra CA y el puerto 443 abierto para que pueda comprobarlo por TLS.", "Un dominio público que apunte a la VM y el puerto 80 accesible, porque pide un fichero por HTTP.", "Una dirección `admin@dominio` que reciba un correo de confirmación y el puerto 25 abierto.", "Un registro TXT con la clave pública del servidor y el puerto 22 abierto para conectarse."], "correct": 1, "exp": "El reto HTTP-01 consiste en dejar un fichero en `/.well-known/acme-challenge/` y que Let's Encrypt lo pida por HTTP en el puerto 80.", "ref": "Apartado de la teoría: §3.2."}, {"n": 24, "q": "Un certificado de Let's Encrypt dura 90 días. ¿Qué implica en la práctica?", "opts": ["La renovación debe ser automática (`certbot renew` programado) y probarse antes con `--dry-run`.", "Hay que pedir uno nuevo manualmente cada 90 días, igual que ocurre con el certificado comercial.", "A los 90 días el sitio pasa a HTTP sin avisar y el navegador deja de mostrar el candado.", "Solo sirve para pruebas y no puede usarse en producción por su corta duración."], "correct": 0, "exp": "La duración corta se compensa con automatización; por eso certbot trae `renew` y un modo de simulación.", "ref": "Apartado de la teoría: §3.2."}, {"n": 25, "q": "En `/etc/letsencrypt/live/alumno.me/` hay `fullchain.pem` y `privkey.pem`. ¿Cuáles van en `ssl_certificate` y `ssl_certificate_key` de Nginx?", "opts": ["`ssl_certificate` → `fullchain.pem`; `ssl_certificate_key` → `privkey.pem`.", "`ssl_certificate` → `privkey.pem`; `ssl_certificate_key` → `fullchain.pem`.", "Ambas directivas apuntan a `fullchain.pem`, que contiene también la clave.", "`ssl_certificate` → `cert.pem`; `ssl_certificate_key` → `fullchain.pem`."], "correct": 0, "exp": "`fullchain.pem` es el certificado del servidor **más** la intermedia; `privkey.pem` es la clave privada.", "ref": "Apartado de la teoría: §3.2."}, {"n": 26, "q": "Nginx corre dentro de Docker en tu VM. ¿Por qué se usa `certbot certonly --webroot` en lugar de `certbot --nginx`?", "opts": ["`--webroot` genera certificados de más años de validez que `--nginx`, que solo emite certificados de pruebas.", "`--nginx` solo funciona con Apache y por eso no se puede usar con ningún servidor Nginx.", "`--nginx` edita un Nginx instalado en el sistema; con Docker, certbot deja el reto en una carpeta compartida.", "`--webroot` no necesita el puerto 80 abierto, mientras que `--nginx` lo exige para validar."], "correct": 2, "exp": "El reto se sirve por el 80 desde un `root` compartido (volumen). El plugin `--nginx` necesita acceso a la instalación del sistema.", "ref": "Apartado de la teoría: §3.2."}, {"n": 27, "q": "Antes de pedir el certificado real, la práctica usa `--staging`. ¿Para qué?", "opts": ["Obtener un certificado válido durante un solo día para poder hacer pruebas con el navegador.", "Que certbot use el reto DNS en lugar del HTTP, y así no necesite el puerto 80 abierto.", "Probar todo el proceso sin gastar los límites de Let's Encrypt; el certificado no es de confianza.", "Generar la CSR sin contactar con la CA, de modo que se pueda probar sin conexión."], "correct": 2, "exp": "Let's Encrypt limita las emisiones por dominio; el entorno de pruebas permite equivocarse.", "ref": "Apartado de la teoría: §3.2."}, {"n": 28, "q": "El reto HTTP-01 falla porque `alumno.me` aún apunta a la IP antigua. ¿Por qué falla?", "opts": ["Que la clave privada no coincide con la CSR que se envió al iniciar la solicitud del certificado.", "Que certbot no puede escribir en `/etc/nginx` y no logra dejar el fichero del reto en el servidor.", "Que el certificado solo se emite para dominios con más de un año de antigüedad en el registro.", "Que Let's Encrypt pide el fichero del reto al servidor al que apunta el DNS, que no es tu VM."], "correct": 3, "exp": "El reto comprueba el control del dominio: la petición va a lo que resuelve el DNS.", "ref": "Apartado de la teoría: §3.2."}, {"n": 29, "q": "Al activar un PositiveSSL en Namecheap hay que «validar el dominio» (DCV). ¿Qué métodos ofrece?", "opts": ["Solo por correo electrónico, porque se trata de un certificado comercial y no automático.", "Mediante un certificado de cliente que se instala previamente en el navegador del solicitante.", "Subiendo la clave privada al panel de Namecheap para que la compruebe contra la CSR.", "Por fichero HTTP, por registro CNAME en el DNS o por correo a una dirección del dominio."], "correct": 3, "exp": "Todos prueban que controlas el dominio: lo sirves por HTTP, lo publicas en DNS o recibes un correo en una dirección del dominio.", "ref": "Apartado de la teoría: §3.3."}, {"n": 30, "q": "Al pedir un certificado comercial, ¿qué fichero **nunca** debe subirse al panel de la CA?", "opts": ["La CSR, porque contiene datos privados del servidor que no deben salir de la máquina.", "El certificado intermedio, porque ya lo tiene la CA y no necesita volver a recibirlo.", "La clave privada (`.key`): solo se pega la CSR en el panel.", "El fichero de validación DCV, porque la CA lo genera sola al comprobar el dominio."], "correct": 2, "exp": "La CSR es pública por diseño: nombre y clave pública. La clave privada no sale del servidor.", "ref": "Apartado de la teoría: §3.3."}, {"n": 31, "q": "La CA te entrega `tienda.crt` y `tienda.ca-bundle`. Para Nginx haces `cat tienda.ca-bundle tienda.crt > fullchain.crt` y la web da error de cadena. ¿Qué has hecho mal?", "opts": ["Sobra el bundle: Nginx solo necesita el certificado del servidor para completar la cadena.", "El orden: primero va el certificado del servidor y, a continuación, los intermedios.", "Falta añadir la clave privada al final del fichero para que Nginx pueda leerla del todo.", "Hay que codificar el resultado con Base64 antes de que Nginx lo acepte como cadena."], "correct": 1, "exp": "En `ssl_certificate` el primero debe ser el certificado del servidor; a continuación, los intermedios.", "ref": "Apartado de la teoría: §3.3."}, {"n": 32, "q": "Comparando Let's Encrypt y el PositiveSSL comercial, ¿cuál es la afirmación **correcta**?", "opts": ["El comercial cifra con claves más fuertes y por eso es obligatorio siempre en producción.", "Let's Encrypt se obtiene y renueva solo cada 90 días; el comercial usa CSR y DCV y se renueva a mano.", "Let's Encrypt solo emite certificados OV y EV, que son los que exige un servidor público.", "El comercial se renueva automáticamente con `certbot renew` igual que el de Let's Encrypt."], "correct": 1, "exp": "Los dos cifran igual; difieren en emisor, duración, automatización y coste.", "ref": "Apartado de la teoría: §3.3."}, {"n": 33, "q": "Has ejecutado `certbot renew --dry-run` con éxito. ¿Qué te garantiza y qué falta para que Nginx use el certificado renovado?", "opts": ["Que el certificado ya se ha renovado y Nginx lo está sirviendo desde ese momento.", "Que la renovación funcionará; tras renovar de verdad hay que recargar Nginx para que lea el nuevo.", "Que el certificado dura ahora un año y no será necesario volver a renovarlo.", "Que certbot reinicia automáticamente el contenedor de Nginx cuando termina el proceso."], "correct": 1, "exp": "`--dry-run` simula; y Nginx lee los certificados al arrancar o recargar.", "ref": "Apartado de la teoría: §3.2."}, {"n": 34, "q": "Un compañero propone lanzar Let's Encrypt sin abrir el puerto 80 «porque todo va por HTTPS». ¿Qué le respondes?", "opts": ["Que el reto HTTP-01 va por el puerto 80: cerrarlo impide obtener y renovar el certificado.", "Que no importa: Let's Encrypt usa el puerto 443 para el reto, y por eso basta con el HTTPS.", "Que se puede resolver pasando `-k` a certbot para que ignore los puertos que estén cerrados.", "Que el puerto 80 solo es necesario la primera vez, y después se puede cerrar sin problema."], "correct": 0, "exp": "Sin el 80 abierto (o un reto alternativo, como DNS) la renovación falla.", "ref": "Apartado de la teoría: §3.2."}, {"n": 35, "q": "Revisas este fichero de Nginx 1.30: `listen 443 ssl http2;`. ¿Qué ocurre al hacer `nginx -t`?", "opts": ["Funciona, pero avisa de que `listen ... http2` está obsoleto; se debe usar `http2 on;`.", "Da error y Nginx no arranca, porque el parámetro `http2` ya no existe en la versión 1.30.", "Desactiva TLS y deja el servidor atendiendo solo HTTP en el puerto 443 sin cifrado.", "Activa HTTP/3 en lugar de HTTP/2, porque en 1.30 el parámetro cambió de significado."], "correct": 0, "exp": "En Nginx 1.30 el parámetro sigue funcionando con aviso de obsolescencia.", "ref": "Apartado de la teoría: §4.1."}, {"n": 36, "q": "¿Para qué sirve `http2 on;` en un `server` con `listen 443 ssl;`?", "opts": ["Activar HTTP/2 (peticiones multiplexadas en una conexión), que los navegadores solo negocian sobre TLS.", "Cifrar la conexión con una segunda capa de TLS para que sea más difícil de interceptar.", "Permitir que el servidor use varios certificados a la vez en el mismo puerto 443.", "Redirigir el tráfico HTTP/1.1 que llega al puerto 80 hacia HTTP/2 en el puerto 443."], "correct": 0, "exp": "Se comprueba con `curl -sI --cacert ca.crt https://localhost/`: `HTTP/2 200`.", "ref": "Apartado de la teoría: §4.1."}, {"n": 37, "q": "Tu configuración tiene `return 301 https://$host/;` en el servidor del puerto 80. Un usuario entra en `http://alumno.me/producto?id=7`. ¿A dónde llega?", "opts": ["A `https://alumno.me/producto?id=7`: `$host` conserva la ruta y los parámetros de la URL.", "A `https://alumno.me/producto`: se conserva la ruta, pero se pierden los parámetros.", "A `https://alumno.me/`: se pierde la ruta y los parámetros, porque `$host` solo trae el nombre.", "A `http://alumno.me/producto?id=7`: no se redirige porque falta el esquema."], "correct": 2, "exp": "Para conservar ruta y parámetros hay que usar `$request_uri`.", "ref": "Apartado de la teoría: §4.2."}, {"n": 38, "q": "La redirección de HTTP a HTTPS se hace con 301 y no con 302 porque…", "opts": ["El 302 no puede cambiar el protocolo de la URL, solo puede cambiar la ruta del recurso.", "El 301 cifra la respuesta, mientras que el 302 la devuelve en texto plano al cliente.", "El 302 solo funciona con HTTP/2, y el puerto 80 no lo negocia nunca.", "El 301 es permanente: navegadores y buscadores lo recuerdan y no vuelven a preguntar por HTTP."], "correct": 3, "exp": "La web **ya no está** en HTTP; es un cambio definitivo.", "ref": "Apartado de la teoría: §4.2."}, {"n": 39, "q": "¿Qué le indica la cabecera `Strict-Transport-Security: max-age=300` al navegador?", "opts": ["Que el certificado del servidor caduca en 300 segundos y debe volver a pedirlo cuando pasen.", "Que durante 300 segundos entre a ese dominio solo por HTTPS, aunque el usuario escriba `http://`.", "Que cierre la conexión TLS tras 300 segundos de inactividad, para liberar recursos del servidor.", "Que reintente hasta 300 veces la conexión HTTPS antes de caer a HTTP si el servidor no responde."], "correct": 1, "exp": "Es HSTS: el cambio a HTTPS lo hace el propio cliente.", "ref": "Apartado de la teoría: §4.3."}, {"n": 40, "q": "Un administrador activa HSTS con `max-age=31536000`. Dos semanas después caduca el certificado y nadie lo renueva. ¿Qué experimentan los usuarios que ya habían visitado el sitio?", "opts": ["Entran por HTTP automáticamente, sin ningún aviso, porque el certificado ya no es válido.", "Ven un aviso, pero pueden pulsar «continuar de todos modos» para acceder a la web.", "El navegador olvida el HSTS cuando caduca el certificado y vuelve a probar con HTTP.", "No pueden entrar y no hay botón para saltarse el aviso: el navegador recuerda el HSTS un año."], "correct": 3, "exp": "Con HSTS activo, el cliente no admite caer a HTTP ni ignorar el error del certificado.", "ref": "Apartado de la teoría: §4.3."}, {"n": 41, "q": "Ejecutas `curl --hsts hsts.txt http://localhost/` tras haber visto la cabecera HSTS. No recibes ningún 301 y obtienes directamente la página HTTPS. ¿Por qué?", "opts": ["Que Nginx ha detectado el HSTS y ha dejado de redirigir en el servidor del puerto 80.", "Que `curl` recordó el HSTS y cambió a `https://` por su cuenta, sin preguntar al servidor.", "Que el 301 se cachea en el servidor y por eso no vuelve a generarse en la segunda petición.", "Que `curl` desactiva la verificación del certificado cuando se le pasa la opción `--hsts`."], "correct": 1, "exp": "El salto lo decide el cliente, no el servidor. Por eso es peligroso si HTTPS falla.", "ref": "Apartado de la teoría: §4.3."}, {"n": 42, "q": "Con el HSTS de `localhost` recordado por `curl`, cambias `listen 443 ssl;` por `listen 8443 ssl;`. ¿Qué verías al pedir `http://localhost/`?", "opts": ["Un 301 hacia `https://localhost:8443/`, porque Nginx redirige al nuevo puerto del servidor.", "La página normal por HTTP en el puerto 80, porque HSTS no afecta a `localhost`.", "Un error de conexión al puerto 443, aunque el 80 siga respondiendo: `curl` ya no intenta HTTP.", "Un 502 Bad Gateway generado por el servidor al no encontrar el puerto 443."], "correct": 2, "exp": "Es el riesgo de HSTS con un HTTPS roto: el cliente ni siquiera lo intenta por el 80.", "ref": "Apartado de la teoría: §4.3."}, {"n": 43, "q": "¿Qué se recomienda al **empezar** a usar HSTS?", "opts": ["`max-age=31536000` desde el primer día, para proteger a los usuarios cuanto antes.", "Evitar `always` para que la cabecera solo se envíe en las respuestas correctas.", "Desactivarlo en producción y activarlo únicamente durante las pruebas de la práctica.", "Valores cortos (por ejemplo 300 s) y subirlos solo cuando todo funciona de forma estable."], "correct": 3, "exp": "Un error con un plazo largo no tiene arreglo para los clientes que ya lo han recordado.", "ref": "Apartado de la teoría: §4.3."}, {"n": 44, "q": "¿Qué efecto tiene `always` en `add_header Strict-Transport-Security \"max-age=300\" always;`?", "opts": ["Que obliga al navegador a aplicar HSTS siempre, sin plazo de caducidad.", "Que la cabecera se envía también en las respuestas de error (4xx y 5xx), no solo en las correctas.", "Que la cabecera se duplica en todas las respuestas, para que no se pierda por el camino.", "Que impide que las `location` hijas sobrescriban la cabecera con sus propios valores."], "correct": 1, "exp": "Sin `always`, `add_header` solo actúa en los códigos 200, 201, 204, 206, 301, 302, 303, 304, 307 y 308.", "ref": "Apartado de la teoría: §4.3."}, {"n": 45, "q": "Un cliente muy antiguo solo soporta TLS 1.0 y entra a tu servidor con `ssl_protocols TLSv1.2 TLSv1.3;`. ¿Qué ocurre?", "opts": ["Se acepta, pero queda un aviso en el log de errores del servidor sobre el protocolo.", "La conexión se rechaza en el *handshake*, antes de enviar ningún dato HTTP.", "Se acepta y se cifra con el protocolo 1.2, que es el más parecido disponible.", "Se redirige a HTTP con un 301, para que el cliente antiguo pueda seguir entrando."], "correct": 1, "exp": "Los protocolos se negocian al principio; si no hay uno común, no hay conexión.", "ref": "Apartado de la teoría: §4.1."}, {"n": 46, "q": "Compruebas HTTPS con `curl https://localhost/` y obtienes: `curl: (60) SSL certificate problem: unable to get local issuer certificate`. ¿Qué significa?", "opts": ["Que el certificado del servidor ha caducado y debe renovarse antes de poder usarlo.", "Que `curl` no puede enlazar el certificado con ninguna CA de su lista de confianza.", "Que el puerto 443 está cerrado en el servidor y no responde a ninguna conexión.", "Que el servidor no admite TLS 1.2 ni TLS 1.3 y el cliente solo habla esas versiones."], "correct": 1, "exp": "Un puerto cerrado daría el error 7 (connection refused). El 60 es de verificación.", "ref": "Apartado de la teoría: §4.4."}, {"n": 47, "q": "Necesitas depurar un servidor con certificado de la mini-CA y usas `curl -k`. ¿Qué has desactivado?", "opts": ["La verificación del certificado, es decir, la autenticidad; solo es aceptable para depurar.", "El cifrado de la conexión, de modo que los datos viajan en claro hasta el servidor.", "La compresión de la respuesta, que impide leer correctamente la salida en el terminal.", "La resolución DNS del nombre, que pasa a usarse directamente con la IP del servidor."], "correct": 0, "exp": "Con `-k` sigues cifrando, pero no compruebas con quién hablas.", "ref": "Apartado de la teoría: §4.4."}, {"n": 48, "q": "El `server` del puerto 80 solo contiene `return 301 https://$host$request_uri;`. ¿Qué pasa con una petición a `http://localhost/a?x=1`?", "opts": ["Recibe un 200 con la web, y la redirección solo se aplica en el servidor del puerto 443.", "Recibe un 301 con `Location: https://localhost/a?x=1`.", "Recibe un 403, porque el servidor del puerto 80 queda bloqueado al activar HTTPS.", "Recibe un 301 con `Location: https://localhost/`, sin la ruta ni los parámetros."], "correct": 1, "exp": "`$host$request_uri` conserva ruta y parámetros.", "ref": "Apartado de la teoría: §4.2."}, {"n": 49, "q": "Quieres ver el emisor y el protocolo de un servidor. ¿Qué hace la opción `-servername localhost` de `openssl s_client`?", "opts": ["Indica a qué servidor DNS debe preguntar `s_client` para resolver el nombre `localhost`.", "Define el nombre que irá en el campo CN de la respuesta que devuelve el servidor.", "Activa la compresión de los certificados para que la cadena viaje más rápido.", "Envía el SNI: sin él, un servidor con varios certificados puede devolver el equivocado."], "correct": 3, "exp": "El nombre se manda en el primer mensaje del cliente.", "ref": "Apartado de la teoría: §5.1."}, {"n": 50, "q": "La salida de `s_client` contiene `Verification error: unable to verify the first certificate`. ¿Qué causa es más probable cuando el servidor tiene un certificado firmado por una intermedia?", "opts": ["Que el certificado del servidor ha caducado y la CA ya no lo reconoce como válido.", "Que el servidor envía solo su certificado y no la intermedia: la cadena queda incompleta.", "Que el cliente usa TLS 1.3 y el servidor solo admite TLS 1.2 en esa conexión.", "Que el puerto 443 está bloqueado por el NSG y la verificación no llega a completarse."], "correct": 1, "exp": "El código de retorno es 21. La solución es servir la cadena completa.", "ref": "Apartado de la teoría: §5.2."}, {"n": 51, "q": "Tras arreglar la cadena, `openssl s_client ... -showcerts | grep -E \"^ *[0-9] s:\"` muestra dos líneas. ¿Qué verías?", "opts": ["Dos veces el certificado del servidor, una por cada protocolo que acepta.", "Solo la raíz y la intermedia, porque el del servidor se omite en el listado.", "La raíz y la clave privada, que se envían juntas para completar la cadena.", "`0 s:CN=localhost` (servidor) y `1 s:CN=Intermedia...` (la intermedia)."], "correct": 3, "exp": "La numeración muestra el orden en que el servidor envía la cadena.", "ref": "Apartado de la teoría: §5.2."}, {"n": 52, "q": "¿Con qué comando ves la fecha de caducidad de un fichero `web.crt`?", "opts": ["`openssl req -in web.crt -noout -dates`", "`openssl x509 -in web.crt -noout -dates`", "`openssl s_client -in web.crt -dates`", "`curl -I --cacert web.crt`"], "correct": 1, "exp": "`openssl x509` lee certificados y muestra `notBefore` y `notAfter`.", "ref": "Apartado de la teoría: §5.1."}, {"n": 53, "q": "Quieres un análisis externo completo del HTTPS de un servidor **público**. ¿Qué herramienta usas?", "opts": ["`ab` (ApacheBench), que mide el rendimiento y también puntúa la seguridad del HTTPS.", "`htpasswd`, que comprueba si las contraseñas del servidor están bien protegidas por TLS.", "SSL Labs (`ssllabs.com/ssltest`), que analiza protocolos y cadena de un servidor accesible.", "`nginx -T`, que vuelca la configuración y la valora con una nota de seguridad."], "correct": 2, "exp": "SSL Labs valora protocolos, cadena y configuración, pero necesita un servidor accesible desde Internet.", "ref": "Apartado de la teoría: §5.1."}, {"n": 54, "q": "`curl -v` muestra `subjectAltName: host \"localhost\" matched cert's \"localhost\"`. ¿Qué te confirma?", "opts": ["Que la cadena llega a una raíz de confianza y no tiene eslabones sin firmar.", "Que el nombre pedido coincide con uno de los nombres del SAN del certificado.", "Que el certificado no ha caducado y está dentro de su período de validez.", "Que el servidor ha enviado la cabecera HSTS correspondiente al dominio."], "correct": 1, "exp": "Es solo la comprobación de nombre; la de cadena y fechas es aparte.", "ref": "Apartado de la teoría: §5.1."}, {"n": 55, "q": "En `openssl s_client -connect localhost:443 -servername localhost -CAfile root.crt`, ¿qué indica `-CAfile root.crt`?", "opts": ["Que `ca.crt` no es la raíz de esa cadena: la CA de `--cacert` no enlaza con el certificado.", "Que `root.crt` está caducado y el cliente rechaza cualquier certificado firmado por él.", "Que `curl` solo admite una CA y descarta la segunda cuando se le pasa otra.", "Que la intermedia necesita `--tlsv1.3` para validarse contra la raíz de clase."], "correct": 0, "exp": "Equivale a `--cacert` en `curl`: define en quién confía el cliente, no lo que envía el servidor.", "ref": "Apartado de la teoría: §5.1."}, {"n": 56, "q": "¿Qué línea de `s_client` te dice qué versión de TLS se negoció?", "opts": ["`Protocol: TLSv1.3`", "`subject=CN=localhost`", "`issuer=CN=Mi CA de clase`", "`Verification: OK`"], "correct": 0, "exp": "Con el servidor de la práctica sale TLSv1.3 si no se limita.", "ref": "Apartado de la teoría: §5.1."}, {"n": 57, "q": "Un compañero dice que su Chrome abre bien tu web con cadena incompleta pero `curl` falla. ¿Qué explicación es razonable?", "opts": ["Chrome ignora siempre los certificados cuando el servidor tiene la cadena incompleta.", "`curl` solo acepta certificados autofirmados, y rechaza todos los que lleven cadena.", "La cadena incompleta solo afecta a HTTP/2, que `curl` negocia por defecto.", "Algunos clientes completan la cadena y otros no; por eso el servidor debe enviarla completa."], "correct": 3, "exp": "No depender de que el cliente complete la cadena.", "ref": "Apartado de la teoría: §2."}, {"n": 58, "q": "Pides `curl -sI http://localhost/` y ves `Location: https://localhost/`. ¿Qué has comprobado?", "opts": ["La validez del certificado del servidor del puerto 443 y su período de vigencia.", "La redirección de HTTP a HTTPS que hace el servidor del puerto 80.", "La negociación de TLS y la versión del protocolo que se usará en la conexión.", "El HSTS que el navegador recordará para las visitas posteriores al dominio."], "correct": 1, "exp": "La cabecera `Location` es del 301.", "ref": "Apartado de la teoría: §4.2."}, {"n": 59, "q": "Al pedir `/admin/` recibes `HTTP/2 401` con `www-authenticate: Basic realm=\"Zona privada\"`. ¿Qué hará el navegador?", "opts": ["Mostrar un cuadro de usuario y contraseña con «Zona privada» y reenviar con `Authorization`.", "Redirigir a una página `/login` y guardar una cookie de sesión con las credenciales.", "Cerrar la conexión TLS y volver a abrirla por HTTP para pedir las credenciales.", "Mostrar una página de error 403 sin ofrecer ninguna manera de escribir credenciales."], "correct": 0, "exp": "El 401 con `WWW-Authenticate` es la señal para que el navegador pida credenciales.", "ref": "Apartado de la teoría: §6.1."}, {"n": 60, "q": "Para crear `.htpasswd` con bcrypt y el usuario `ana`, y luego añadir a `luis`, ¿qué comandos usas?", "opts": ["`htpasswd -cB .htpasswd ana` y `htpasswd -cB .htpasswd luis`, uno por cada usuario.", "`htpasswd -B .htpasswd ana` y `htpasswd -c .htpasswd luis`, para no duplicar entradas.", "`htpasswd -cB .htpasswd ana` y después `htpasswd -B .htpasswd luis` (sin `-c`).", "`htpasswd -c .htpasswd ana luis`, que crea el fichero con los dos usuarios a la vez."], "correct": 2, "exp": "`-c` **crea** (y sobrescribe) el fichero; el segundo usuario se añade sin `-c`.", "ref": "Apartado de la teoría: §6.1."}, {"n": 61, "q": "¿Por qué no debe ponerse el fichero `.htpasswd` dentro del `root` de la web?", "opts": ["Nginx no puede leer ficheros que estén dentro del `root` de la web que sirve.", "Se borra solo al recargar la configuración del servidor con `nginx -s reload`.", "Podría descargarse con una petición a esa ruta; aunque tenga hashes, permitirían fuerza bruta.", "Los hashes bcrypt solo funcionan si el fichero está fuera del `root` de la web."], "correct": 2, "exp": "Aunque estén con hash, los hashes expuestos permiten ataques de fuerza bruta.", "ref": "Apartado de la teoría: §6.1."}, {"n": 62, "q": "Capturas el tráfico y ves `Authorization: Basic YW5hOnNlY3JldG8=`. ¿Qué sacas de ahí?", "opts": ["Que es un hash bcrypt de la contraseña, calculado por el navegador antes de enviarla.", "Que la contraseña va cifrada con la clave pública del servidor, y solo él puede leerla.", "Que decodificando Base64 se obtiene `ana:secreto`: sin TLS, la lectura es trivial.", "Que es un token de sesión que caduca solo y no revela la contraseña del usuario."], "correct": 2, "exp": "Por eso solo es aceptable sobre HTTPS.", "ref": "Apartado de la teoría: §6.1."}, {"n": 63, "q": "Un bloque tiene `allow 10.0.0.0/8; deny all; allow 127.0.0.1;`. Una petición llega desde `127.0.0.1`. ¿Qué respuesta recibe?", "opts": ["403: gana la primera regla que coincide, y `deny all` está antes que `allow 127.0.0.1`.", "200: las reglas `allow` siempre ganan a `deny`, sea cual sea el orden en que estén.", "401: al no estar en la primera lista, Nginx le pide una contraseña para continuar.", "200: Nginx evalúa todas las reglas y aplica la más específica, que es `allow 127.0.0.1`."], "correct": 0, "exp": "Las reglas se evalúan en orden y gana la primera que coincide.", "ref": "Apartado de la teoría: §6.2."}, {"n": 64, "q": "En el log de errores aparece `access forbidden by rule, client: 192.168.65.1`. ¿Qué ha ocurrido?", "opts": ["Ha fallado la contraseña del usuario y el cliente ha recibido un 401 con `WWW-Authenticate`.", "El certificado del servidor ha caducado y el cliente ha tenido que cancelar la conexión.", "El backend no ha respondido a tiempo y Nginx ha devuelto un 504 al cliente.", "Una regla `allow`/`deny` ha bloqueado a esa IP y el cliente ha recibido un 403."], "correct": 3, "exp": "Es el mensaje típico del 403 por IP.", "ref": "Apartado de la teoría: §6.2."}, {"n": 65, "q": "Una zona tiene `satisfy any; allow 192.168.1.0/24; deny all; auth_basic ...`. Un cliente desde una IP **no** permitida pide la zona sin credenciales. ¿Qué recibe?", "opts": ["401, para que pueda autenticarse con contraseña.", "403, porque su IP está denegada y la contraseña ya no se tiene en cuenta en ese caso.", "200, porque con `satisfy any` basta con que se cumpla cualquiera de las dos condiciones.", "502, porque las reglas de IP y de contraseña se contradicen y Nginx no puede decidir."], "correct": 0, "exp": "Con `satisfy any`, si la IP falla se da otra oportunidad por contraseña; el rechazo final es 401.", "ref": "Apartado de la teoría: §6.3."}, {"n": 66, "q": "Quitas `satisfy any` (el valor por defecto es `satisfy all`) y entras desde una IP permitida **sin** credenciales. ¿Qué ocurre?", "opts": ["Recibes 200, porque tu IP está permitida y con eso basta para acceder a la zona.", "Recibes 401: con `all` hay que cumplir la IP **y** la contraseña, y falta la contraseña.", "Recibes 403, porque falta la contraseña y Nginx lo trata como acceso prohibido.", "Recibes 200 sin que se pida contraseña nunca, porque `all` desactiva `auth_basic`."], "correct": 1, "exp": "`satisfy all` exige las dos condiciones.", "ref": "Apartado de la teoría: §6.3."}, {"n": 67, "q": "¿Qué diferencia hay entre un 401 y un 403 en el control de acceso de Nginx?", "opts": ["401: la IP no está permitida; 403: la contraseña es incorrecta o no se ha enviado.", "401: faltan o son incorrectas las credenciales; 403: una regla (por ejemplo de IP) la prohíbe.", "Son sinónimos, y Nginx elige uno u otro según la versión del protocolo que se use.", "401: error del backend; 403: error del certificado del servidor en la conexión TLS."], "correct": 1, "exp": "El 401 invita a autenticarse; el 403 deniega.", "ref": "Apartado de la teoría: §6."}, {"n": 68, "q": "Detrás de un proxy inverso, una zona con `allow 10.0.0.0/8; deny all;` bloquea siempre a todos los usuarios reales aunque estén en esa red. ¿Por qué?", "opts": ["Nginx ve la IP del proxy, no la del cliente (que va en `X-Forwarded-For`).", "`allow` no admite redes con máscara cuando la petición llega a través de un proxy.", "El proxy cambia el puerto de la petición al 80 y por eso las reglas ya no coinciden.", "El proxy elimina las reglas de acceso de la configuración al reenviar las peticiones."], "correct": 0, "exp": "Se resuelve en 3.2.2 reenviando cabeceras y tratándolas con cuidado.", "ref": "Apartado de la teoría: §6.3."}, {"n": 69, "q": "¿Para qué sirve el texto `\"Zona privada\"` en `auth_basic \"Zona privada\";`?", "opts": ["Es el nombre del usuario por defecto que se rellena en el cuadro de identificación.", "Es la ruta del fichero de contraseñas que Nginx debe leer para validar las credenciales.", "Es la clave con la que se cifra el hash de las contraseñas dentro del fichero.", "Se envía como `realm` y el navegador lo muestra en el cuadro de usuario y contraseña."], "correct": 3, "exp": "Es solo un texto informativo.", "ref": "Apartado de la teoría: §6.1."}, {"n": 70, "q": "¿Qué ventaja tiene guardar contraseñas con `htpasswd -B` (bcrypt) en vez de en claro?", "opts": ["Permite que el navegador recuerde la contraseña del usuario y no tenga que teclearla.", "Hace que Nginx cifre el tráfico en la red de forma automática entre cliente y servidor.", "El fichero solo contiene hashes: si se filtra no revela las contraseñas directamente y es costoso de atacar.", "Evita la necesidad de usar HTTPS, porque la contraseña ya viaja protegida con bcrypt."], "correct": 2, "exp": "El hash no sustituye al HTTPS: protege el fichero, no el tráfico.", "ref": "Apartado de la teoría: §6.1."}, {"n": 71, "q": "¿Qué hace `X-Content-Type-Options: nosniff`?", "opts": ["Bloquea las peticiones que proceden de otros orígenes distintos al del propio sitio.", "Cifra el cuerpo de la respuesta para que solo el navegador pueda interpretarlo.", "Impide que el navegador «adivine» el tipo de un fichero: respeta el `Content-Type` del servidor.", "Obliga al navegador a usar HTTP/2 cuando el servidor lo tenga disponible."], "correct": 2, "exp": "Evita que un fichero subido como texto se ejecute como script.", "ref": "Apartado de la teoría: §7."}, {"n": 72, "q": "¿Qué ataque se busca evitar con `X-Frame-Options: DENY`?", "opts": ["La inyección SQL, que se produce cuando un formulario envía datos sin validar al servidor.", "El robo de la clave privada del servidor mediante una petición especialmente construida.", "El *clickjacking*: que otra web cargue la tuya dentro de un `<iframe>` oculto.", "La suplantación de DNS, que redirige al usuario hacia un servidor falso del atacante."], "correct": 2, "exp": "Impide que el sitio se incruste en otro.", "ref": "Apartado de la teoría: §7."}, {"n": 73, "q": "Tienes `add_header X-Frame-Options DENY always;` en el `server` y una `location /otra/ { add_header X-Otra si always; }`. Una petición a `/otra/` devuelve…", "opts": ["Las dos cabeceras, porque `add_header` se acumula entre el `server` y la `location`.", "Solo `X-Frame-Options`, porque las `location` no pueden añadir cabeceras propias.", "Ninguna de las dos: `add_header` solo funciona en el contexto `http`, no en `server`.", "`X-Otra`, pero no `X-Frame-Options`: la `location` define sus `add_header` y no hereda los del `server`."], "correct": 3, "exp": "Los `add_header` se heredan solo si el bloque inferior no define ninguno.", "ref": "Apartado de la teoría: §7."}, {"n": 74, "q": "Una `location` necesita su propia cabecera y no perder las de seguridad. ¿Cuál es una solución?", "opts": ["Añadir `inherit on;` dentro de la `location` para que herede las cabeceras del `server`.", "Mover la `location` fuera del bloque `server`, de modo que dependa del contexto `http`.", "Cambiar `add_header` por `proxy_set_header`, que sí se hereda entre todos los niveles.", "Repetir las cabeceras dentro de esa `location`, o ponerlas en un fichero común con `include`."], "correct": 3, "exp": "No hay herencia parcial: se repiten o se incluye un fichero común.", "ref": "Apartado de la teoría: §7."}, {"n": 75, "q": "En Apache, el equivalente de `allow 10.0.0.0/8; deny all;` es…", "opts": ["`Require ip 10.0.0.0/8`", "`Allow from 10.0.0.0/8` en `mod_headers`.", "`SSLRequire ip 10.0.0.0/8`", "`AuthType ip 10.0.0.0/8`"], "correct": 0, "exp": "Apache 2.4 usa `Require`.", "ref": "Apartado de la teoría: §8."}, {"n": 76, "q": "Para activar HTTPS en Apache, ¿qué activas y qué directivas básicas escribes?", "opts": ["`mod_headers` y `SSLEngine off`, con `SSLCertificateFile` apuntando a la CA raíz del sistema.", "`mod_proxy` y `ProxyPass`, indicando el puerto 443 del servidor al que se reenvía.", "`mod_rewrite` y `RewriteEngine on`, con una regla que fuerza el esquema `https`.", "`mod_ssl` (`a2enmod ssl`) y `SSLEngine on`, `SSLCertificateFile` y `SSLCertificateKeyFile`."], "correct": 3, "exp": "En Nginx son `listen 443 ssl`, `ssl_certificate` y `ssl_certificate_key`.", "ref": "Apartado de la teoría: §8."}, {"n": 77, "q": "En Apache, ¿qué directiva sustituye a `add_header X-Frame-Options DENY always;`?", "opts": ["`ProxyAddHeader X-Frame-Options DENY`, que añade la cabecera a las respuestas del proxy.", "`SetEnv X-Frame-Options DENY`, que la incluye en todas las respuestas del servidor.", "`ExpiresByType X-Frame-Options DENY`, que la envía junto con las cabeceras de caché.", "`Header always set X-Frame-Options DENY` (con `mod_headers`)."], "correct": 3, "exp": "`mod_headers` se activa con `a2enmod headers`.", "ref": "Apartado de la teoría: §8."}, {"n": 78, "q": "En la VM, `https://alumno.me/` funciona con candado, pero `https://www.alumno.me/` muestra un aviso de nombre no coincidente. Pediste el certificado con `certbot ... -d alumno.me`. ¿Qué falta?", "opts": ["Incluir también `-d www.alumno.me`: el certificado solo lleva `alumno.me` en el SAN.", "Activar HSTS con un `max-age` mayor, para que el navegador acepte el nombre con `www`.", "Añadir `http2 on;` al `server` de `www`, para que negocie el certificado correctamente.", "Cambiar el certificado intermedio de Let's Encrypt por otro que admita subdominios."], "correct": 0, "exp": "Cada nombre que se sirva por HTTPS debe estar en el SAN; certbot lo añade con un `-d` por nombre.", "ref": "Apartado de la teoría: §3.2."}, {"n": 79, "q": "Pruebas `curl -sI https://localhost/` y ves `HTTP/2 200` con `strict-transport-security`, pero `curl -sI https://localhost/otra/` solo `x-otra`. ¿Cuál es el diagnóstico?", "opts": ["El servidor no envía HSTS en las subrutas, porque solo se aplica a la raíz del dominio.", "El navegador filtra las cabeceras de `/otra/` al tratarse de una ruta secundaria del sitio.", "La `location /otra/` define su propio `add_header` y no hereda los del `server`: hay que repetirlos.", "`/otra/` no usa TLS, y por eso las cabeceras de seguridad del `server` no se aplican."], "correct": 2, "exp": "Es la trampa de herencia.", "ref": "Apartado de la teoría: §7."}, {"n": 80, "q": "Tu sitio envía HSTS con `max-age=300`. Un usuario lo visita y, un minuto después, HTTPS deja de funcionar (el puerto 80 sigue sirviendo). ¿Cuándo podrá volver a entrar por HTTP?", "opts": ["Inmediatamente, porque el puerto 80 sigue funcionando y el navegador puede usarlo sin problema.", "Nunca: HSTS no caduca hasta que el usuario limpia manualmente la caché del navegador.", "Cuando el servidor devuelva un 301 desde el puerto 80 hacia la versión HTTPS del sitio.", "Cuando pasen los 300 segundos desde su última visita: hasta entonces el navegador exige HTTPS."], "correct": 3, "exp": "HSTS dura lo que diga `max-age` desde la última respuesta recibida; por eso se empieza con plazos cortos.", "ref": "Apartado de la teoría: §4.3."}];
+
+const LETTERS = ["A", "B", "C", "D"];
+
+let quiz = [];
+let currentIndex = 0;
+let answers = [];
+let score = 0;
+
+const startScreen = document.getElementById("start-screen");
+const quizScreen = document.getElementById("quiz-screen");
+const resultsScreen = document.getElementById("results-screen");
+
+const progressLabel = document.getElementById("progress-label");
+const scoreLabel = document.getElementById("score-label");
+const progressFill = document.getElementById("progress-fill");
+const questionText = document.getElementById("question-text");
+const optionsList = document.getElementById("options-list");
+const nextBtn = document.getElementById("next-btn");
+const explanationBox = document.getElementById("explanation");
+
+const scoreNumber = document.getElementById("score-number");
+const scorePercent = document.getElementById("score-percent");
+const reviewList = document.getElementById("review-list");
+
+document.getElementById("start-btn").addEventListener("click", startQuiz);
+document.getElementById("restart-btn").addEventListener("click", startQuiz);
+nextBtn.addEventListener("click", goNext);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderInline(str) {
+  const escaped = escapeHtml(str);
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function renderExplanation(item) {
+  if (!item.exp) return "";
+  const paras = item.exp.split("\n\n").map(p =>
+    `<p>${renderInline(p)}</p>`);
+  if (item.ref) paras.push(`<p class="ref">${renderInline(item.ref)}</p>`);
+  return paras.join("");
+}
+
+function buildQuiz() {
+  const picked = shuffle(ALL_QUESTIONS).slice(0, 20);
+  return picked.map(q => {
+    const order = shuffle([0, 1, 2, 3]);
+    const opts = order.map(i => q.opts[i]);
+    const correct = order.indexOf(q.correct);
+    return { n: q.n, q: q.q, opts: opts, correct: correct, exp: q.exp, ref: q.ref };
+  });
+}
+
+function switchScreen(screen) {
+  [startScreen, quizScreen, resultsScreen].forEach(s => s.classList.remove("active"));
+  screen.classList.add("active");
+}
+
+function startQuiz() {
+  quiz = buildQuiz();
+  currentIndex = 0;
+  answers = new Array(quiz.length).fill(null);
+  score = 0;
+  switchScreen(quizScreen);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = quiz[currentIndex];
+  progressLabel.textContent = `Pregunta ${currentIndex + 1}/${quiz.length}`;
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  progressFill.style.width = `${(currentIndex / quiz.length) * 100}%`;
+  questionText.innerHTML = renderInline(item.q);
+
+  optionsList.innerHTML = "";
+  item.opts.forEach((optText, idx) => {
+    const li = document.createElement("li");
+    li.className = "option";
+    li.innerHTML = `<span class="letter">${LETTERS[idx]}</span><span>${renderInline(optText)}</span>`;
+    li.addEventListener("click", () => selectOption(idx));
+    optionsList.appendChild(li);
+  });
+
+  explanationBox.innerHTML = "";
+  nextBtn.disabled = true;
+  nextBtn.textContent = currentIndex === quiz.length - 1 ? "Finalizar" : "Siguiente";
+}
+
+function selectOption(idx) {
+  if (answers[currentIndex] !== null) return;
+
+  const item = quiz[currentIndex];
+  answers[currentIndex] = idx;
+  if (idx === item.correct) score++;
+
+  const optionEls = optionsList.querySelectorAll(".option");
+  optionEls.forEach((el, i) => {
+    el.classList.add("disabled");
+    if (i === item.correct) el.classList.add("correct");
+    else if (i === idx) el.classList.add("incorrect");
+  });
+
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  explanationBox.innerHTML = renderExplanation(item);
+  nextBtn.disabled = false;
+}
+
+function goNext() {
+  if (currentIndex < quiz.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    progressFill.style.width = "100%";
+    showResults();
+  }
+}
+
+function showResults() {
+  switchScreen(resultsScreen);
+  scoreNumber.textContent = `${score}/${quiz.length}`;
+  scorePercent.textContent = `${Math.round((score / quiz.length) * 100)}% de aciertos`;
+
+  reviewList.innerHTML = "";
+  quiz.forEach((item, i) => {
+    const userIdx = answers[i];
+    const isOk = userIdx === item.correct;
+    const div = document.createElement("div");
+    div.className = "review-item";
+    div.innerHTML = `
+      <div class="review-q">
+        <span class="review-badge ${isOk ? "ok" : "ko"}">${isOk ? "Correcta" : "Incorrecta"}</span>
+        ${i + 1}. ${renderInline(item.q)}
+      </div>
+      <div class="review-line">Tu respuesta: <span class="${isOk ? "val-ok" : "val-ko"}">${LETTERS[userIdx]}) ${renderInline(item.opts[userIdx])}</span></div>
+      ${isOk ? "" : `<div class="review-line">Respuesta correcta: <span class="val-ok">${LETTERS[item.correct]}) ${renderInline(item.opts[item.correct])}</span></div>`}
+      <div class="explanation">${renderExplanation(item)}</div>
+    `;
+    reviewList.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>

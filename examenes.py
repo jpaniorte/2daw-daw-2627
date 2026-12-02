@@ -29,7 +29,7 @@ THEMES_DIR = BASE_DIR / "themes"
 LETRAS = "ABCD"
 INSTRUCCION = "Rodea con un círculo la única opción correcta en cada pregunta."
 
-PREGUNTA_RE = re.compile(r"^\*\*(\d+)\.\*\*\s*(.*?)\n\n((?:- [A-D]\) .*\n?)+)", re.M)
+PREGUNTA_RE = re.compile(r"^\*\*(\d+)\.\*\*\s*(.*?)\n\n((?:- [A-D]\) [^\n]*\n?)+)", re.M | re.S)
 SOLUCION_RE = re.compile(r"^\*\*(\d+)\. ([A-D])\)\*\*", re.M)
 
 CSS = """<style>
@@ -78,7 +78,7 @@ def leer_banco(carpeta: Path, prefijo: str) -> list[dict]:
             sys.exit(f"La pregunta {n} no tiene solución en {prefijo}_test_sol.md")
         banco.append({
             "n": n,
-            "pregunta": re.sub(r"\s+", " ", m.group(2)).strip(),
+            "pregunta": re.sub(r"\s+", " ", re.sub(r"```\w*\n(.*?)```", lambda b: "`" + re.sub(r"\s+", " ", b.group(1)).strip() + "`", m.group(2), flags=re.S)).strip(),
             "opciones": opciones,
             "correcta": LETRAS.index(letras[n]),
         })

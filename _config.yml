@@ -158,8 +158,18 @@ nav:
             subs:
               - id: u3b2s1
                 title: "3.2.1 HTTPS y control de acceso"
+                pages:
+                  - { title: "Teoría", url: "https://gamma.app/docs/321-HTTPS-y-control-de-acceso-2x97hioxi0wjmmc", external: true }
+                  - { title: "Prácticas", url: "/servidores-web/semana-3/practicas/" }
+                  - { title: "Test", url: "/servidores-web/semana-3/test/" }
+                  - { title: "Simulacro", url: "/UD3/3.2%20Seguridad%20y%20rendimiento/3.2.1%20HTTPS%20y%20control%20de%20acceso/3_2_1_simulacro.html", external: true }
               - id: u3b2s2
                 title: "3.2.2 Proxy inverso, monitorización y rendimiento"
+                pages:
+                  - { title: "Teoría", url: "https://gamma.app/docs/322-Proxy-inverso-monitorizacion-y-rendimiento-3javebkaairel9v", external: true }
+                  - { title: "Prácticas", url: "/servidores-web/semana-4/practicas/" }
+                  - { title: "Test", url: "/servidores-web/semana-4/test/" }
+                  - { title: "Simulacro", url: "/UD3/3.2%20Seguridad%20y%20rendimiento/3.2.2%20Proxy%20inverso%2C%20monitorizaci%C3%B3n%20y%20rendimiento/3_2_2_simulacro.html", external: true }
       - id: u4
         title: "UD4 · Implantación de aplicaciones en servidores Web"
         blocks:
