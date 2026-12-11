@@ -5,6 +5,8 @@ title: Calendario — Despliegue de Aplicaciones Web (0614)
 
 # Calendario DAW
 
+<p><a href="{{ '/assets/img/calendario-escolar-2026-2027.png' | relative_url }}" target="_blank" rel="noopener noreferrer">📅 Calendari escolar 2026/2027</a> · <a href="{{ '/assets/img/calendari-avaluacions-2026-2027.png' | relative_url }}" target="_blank" rel="noopener noreferrer">📝 Calendari avaluacions</a></p>
+
 <div class="progress-wrap">
   <div class="progress-label"><span id="progress-text">Calculando progreso…</span></div>
   <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
