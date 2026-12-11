@@ -46,6 +46,8 @@ nav_top:
   - title: "Proyecto"
     url: "https://board.jpaniorte.com"
     external: true
+  - title: "Certificaciones"
+    url: "/certificaciones/"
 
 # Navegación lateral: árbol de 4 niveles (Asignatura -> Unidad -> Bloque ->
 # Sub-bloque), con las páginas (Teoría/Prácticas/Test) como hojas de la rama
