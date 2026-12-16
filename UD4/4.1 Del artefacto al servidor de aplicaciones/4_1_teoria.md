@@ -8,6 +8,8 @@ permalink: /servidores-aplicaciones/semana-1/teoria/
 
 **Módulo:** Despliegue de Aplicaciones Web (0614) · 2º DAW · UD4: Implantación de aplicaciones en servidores web
 
+<p><a href="https://gamma.app/docs/41-Del-artefacto-al-servidor-de-aplicaciones-seb4cp243f7rluq" target="_blank" rel="noopener" style="display:inline-block;background:var(--brand);color:#fff;padding:10px 20px;border-radius:8px;font-weight:600;text-decoration:none;">▶ Presentación</a></p>
+
 > En el bloque 3.2.2 pusimos Nginx **delante** de dos backends de juguete (`whoami`). Ahora el backend es de verdad: el equipo de desarrollo te entrega un **artefacto** (un `.war`, una carpeta de PHP, un proyecto Django, una publicación de .NET) y una hoja de requisitos. Tu trabajo **no es programar**: es levantar el servidor de aplicaciones que sabe ejecutarlo, darle la configuración que pide **sin tocar el artefacto**, y conectarlo con el Nginx que ya sabes montar.
 
 Todo se practica en **local con Docker Compose**. En la VM es el mismo `docker-compose.yml`, con el Nginx de la UD3 delante y **sin publicar** el puerto del servidor de aplicaciones a Internet.
