@@ -210,6 +210,10 @@ nav:
             title: "5.2 Artefactos, imágenes Docker y tests en el pipeline"
           - id: u5b3
             title: "5.3 Despliegue por SSH/SFTP y proyecto integrador"
+          - id: u5b4
+            title: "5.4 Monitorización, seguridad en el pipeline y rollback"
+          - id: u5b5
+            title: "5.5 Plataformas gestionadas: PaaS y BaaS (Vercel y Supabase)"
   - id: digitalizacion
     title: "Digitalización"
     units:

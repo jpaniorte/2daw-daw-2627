@@ -24,16 +24,18 @@ Semanas numeradas según el calendario de `index.md`.
 | 7      | **1.2.3** Docker Compose                                            | Varias piezas que arrancan juntas                                  | Primer *stack* app + base de datos                        |
 | 8      | **2.1** Fundamentos web                                             | Redes, HTTP, sesiones y arquitecturas                              | HTTP por dentro con `curl`: cookies y sesiones            |
 | 9      | **2.2** Servidores web y de aplicaciones                            | Servidor web delante, aplicaciones detrás; qué es desplegar        | Nginx como proxy y balanceador, CORS, *rolling* y *rollback* |
-| 10     | **3.1.1** Instalación y configuración básica de Nginx (y Apache, en teoría) | Poner en marcha un servidor web, entender su configuración y ampliarlo con módulos | Nginx (imagen oficial) en la VM, servir `<alumno>.me`, cargar módulos dinámicos y leer logs |
-| 11     | **3.1.2** Hosts virtuales y redirecciones                           | Un servidor, muchas webs; enviar al cliente a otra URL             | Dos subdominios reales y redirecciones 301/302            |
-| 12     | **3.2.1** HTTPS y control de acceso                                 | Cifrar la comunicación y decidir quién entra                       | Let's Encrypt, PositiveSSL, HTTPS obligatorio y `/admin`  |
-| 13     | **3.2.2** Proxy inverso, monitorización y rendimiento               | El servidor web como puerta de entrada de otras aplicaciones       | Nginx delante de dos backends, logs y prueba de carga     |
-| 14     | **4.1** Del artefacto al servidor de aplicaciones                   | Hacer funcionar un artefacto ajeno (Java, PHP, Django, .NET) sin tocarlo | Tomcat y otra pila en Docker, detrás de Nginx        |
-| 15     | **4.2** Aplicaciones con base de datos detrás del proxy             | El artefacto pide una base de datos: aplicación + BD + Nginx       | Pila completa con Docker Compose en la VM                 |
-| 16     | **4.3** SSH, FTP, DNS y LDAP                                      | Transferir ficheros, administrar en remoto, nombres y usuarios centralizados | Claves SSH, vsftpd, DNS del dominio propio y LDAP |
-| 17     | **5.1** Fundamentos de DevOps y primer workflow                   | Automatizar lo que hacíamos a mano                                 | Primer workflow de GitHub Actions                         |
-| 18     | **5.2** Artefactos, imágenes Docker y tests en el pipeline        | Construir y publicar solo lo que pasa los tests                    | Pipeline que prueba, construye y publica una imagen       |
-| 19     | **5.3** Despliegue por SSH, documentación y proyecto integrador   | El pipeline despliega solo en el servidor y publica la documentación | Despliegue automático en la VM de Azure y documentación |
+| 11     | **3.1.1** Instalación y configuración básica de Nginx (y Apache, en teoría) | Poner en marcha un servidor web, entender su configuración y ampliarlo con módulos | Nginx (imagen oficial) en la VM, servir `<alumno>.me`, cargar módulos dinámicos y leer logs |
+| 12     | **3.1.2** Hosts virtuales y redirecciones                           | Un servidor, muchas webs; enviar al cliente a otra URL             | Dos subdominios reales y redirecciones 301/302            |
+| 13     | **3.2.1** HTTPS y control de acceso                                 | Cifrar la comunicación y decidir quién entra                       | Let's Encrypt, PositiveSSL, HTTPS obligatorio y `/admin`  |
+| 14     | **3.2.2** Proxy inverso, monitorización y rendimiento               | El servidor web como puerta de entrada de otras aplicaciones       | Nginx delante de dos backends, logs y prueba de carga     |
+| 15     | **4.1** Del artefacto al servidor de aplicaciones                   | Hacer funcionar un artefacto ajeno (Java, PHP, Django, .NET) sin tocarlo | Tomcat y otra pila en Docker, detrás de Nginx        |
+| 16     | **4.2** Aplicaciones con base de datos detrás del proxy             | El artefacto pide una base de datos: aplicación + BD + Nginx       | Pila completa con Docker Compose en la VM                 |
+| 17     | **4.3** SSH, FTP, DNS y LDAP                                      | Transferir ficheros, administrar en remoto, nombres y usuarios centralizados | Claves SSH, vsftpd, DNS del dominio propio y LDAP |
+| 18     | **5.1** Fundamentos de DevOps y primer workflow                   | Automatizar lo que hacíamos a mano                                 | Primer workflow de GitHub Actions                         |
+| 19     | **5.2** Artefactos, imágenes Docker y tests en el pipeline        | Construir y publicar solo lo que pasa los tests                    | Pipeline que prueba, construye y publica una imagen       |
+| 20     | **5.3** Despliegue por SSH, documentación y proyecto integrador   | El pipeline despliega solo en el servidor y publica la documentación | Despliegue automático en la VM de Azure y documentación |
+| 21     | **5.4** Monitorización, seguridad en el pipeline y rollback       | Enterarse antes que el usuario y poder volver atrás                | Trivy, Dependabot, monitor de `/health` y jobs de rollback |
+| 22     | **5.5** Plataformas gestionadas: PaaS y BaaS (Vercel y Supabase)  | Lo mismo que en la VM, pero gestionado por otro: ¿cuándo compensa? | Web en Vercel con base de datos en Supabase               |
 
 ### Cómo encaja cada unidad
 
@@ -43,7 +45,7 @@ UD1: Git     → control de versiones, documentación colaborativa, base de UD5
 UD2 (teoría) → toda la arquitectura «sobre el papel»: HTTP, servidor web, servidor de aplicaciones, despliegue
 UD3          → servidor web real (Apache/Nginx) en la VM: hosts virtuales, HTTPS, proxy inverso
 UD4          → servidor de aplicaciones (Tomcat), base de datos y servicios de red (SSH/SFTP/FTP, DNS, LDAP)
-UD5          → automatizar todo el despliegue (CI/CD) contra la VM y documentar
+UD5          → automatizar todo el despliegue (CI/CD) contra la VM, documentar, vigilarlo y compararlo con un PaaS/BaaS
 ```
 
 ---
@@ -65,6 +67,8 @@ Una **misma aplicación** que se va completando semana a semana y que termina si
 | 4.1 – 4.2 | La aplicación «Comandas» (WAR en Tomcat y otra pila: PHP, Django o .NET) en su servidor de aplicaciones, con base de datos y detrás de Nginx |
 | 4.3 | Se administra y se actualiza en remoto por SSH/SFTP; el dominio se revisa con DNS y `/admin` valida contra LDAP |
 | 5.1 – 5.3 | Todo lo anterior se construye, se prueba y se despliega automáticamente en la VM |
+| 5.4 | El despliegue se vigila (monitor y alertas), el pipeline bloquea imágenes vulnerables y sabe volver atrás |
+| 5.5 | Una segunda versión en Vercel + Supabase para comparar con la VM |
 
 Ventaja: el alumnado entiende cada pieza como parte de un todo, y en el proyecto integrador no empieza de cero.
 
@@ -87,6 +91,8 @@ La analogía empieza en las presentaciones de la UD2 y continúa en las siguient
 | 5.1 | Una **cadena de restaurantes** donde cada receta nueva pasa un control de calidad automático (CI) |
 | 5.2 | **Lotes envasados y etiquetados** (artefactos) que solo salen si superan la cata (tests) |
 | 5.3 | **Abrir un local nuevo de forma automática** y el **manual de la franquicia** (documentación); el proyecto integrador es inaugurar tu propio restaurante |
+| 5.4 | El **termómetro de la cámara con alarma** (monitorización), el **control de proveedores** (seguridad de la cadena de suministro) y **retirar un lote** defectuoso (rollback) |
+| 5.5 | **Alquilar una cocina equipada** en un mercado gastronómico (PaaS) y **contratar la despensa con servicio** (BaaS) frente a tener el local propio |
 
 ---
 
@@ -626,16 +632,15 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
    - El puerto 22 de la VM tiene que aceptar conexiones de los *runners* de GitHub, cuyas IP cambian; se compensa con solo clave, `fail2ban` y un usuario sin privilegios.
 2. **Entornos en GitHub:** `staging` y `production`, con aprobación manual para producción (entrega continua).
 3. **Comprobar después de desplegar:** una petición a `https://<alumno>.me/health` y fallar si no responde con 200 (bloque 2.2).
-4. **Rollback:** volver a desplegar la etiqueta anterior.
-5. **Seguridad del pipeline:** mínimo privilegio para la clave de despliegue, no imprimir secretos y usuario sin permisos de `root` en el servidor.
-6. **Documentación de la aplicación web**
+4. **Rollback** y **seguridad del pipeline:** se ven a fondo en 5.4. Aquí basta con saber volver a desplegar la etiqueta anterior a mano y con no imprimir secretos.
+5. **Documentación de la aplicación web**
    - Herramientas para generar documentación: a partir del código (Javadoc, JSDoc, phpDocumentor, Sphinx) y sitios de documentación (MkDocs, Docusaurus).
    - Formatos: Markdown, HTML y PDF; plantillas (por ejemplo, la plantilla del `README.md` de las prácticas y las de *issues* y *pull requests* de GitHub).
    - Herramientas colaborativas: el propio repositorio, *pull requests*, wiki de GitHub y GitHub Pages.
    - Un job del pipeline que genera la documentación y la publica en GitHub Pages (o en `docs.<alumno>.me`).
    - Accesibilidad y seguridad de la documentación en el control de versiones: qué es público y qué no, y no publicar secretos (1.1.1).
 
-**Práctica (1 h):** crear el usuario `deploy` en la VM, completar el pipeline con un job que despliegue por SSH, comprobar que un cambio en el repositorio llega solo a `https://<alumno>.me`, hacer un rollback a la versión anterior y añadir un job que publique la documentación con MkDocs.
+**Práctica (1 h):** crear el usuario `deploy` en la VM, completar el pipeline con un job que despliegue por SSH, comprobar que un cambio en el repositorio llega solo a `https://<alumno>.me` y añadir un job que publique la documentación con MkDocs.
 
 **Proyecto integrador (propuesta):** desplegar la aplicación del curso en la VM y el dominio propios, con todos los elementos vistos:
 
@@ -654,7 +659,59 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 >
 > **Antes de que caduque:** el crédito, el dominio y el certificado duran un año. Al acabar el curso, el alumnado decide si borra el grupo de recursos y deja caducar el dominio, o si los mantiene pagando.
 
-**Conceptos clave para el test:** dependencias entre jobs, gestión de claves en el pipeline, entornos y aprobaciones, comprobación después de desplegar, estrategia de rollback y herramientas de generación de documentación.
+**Conceptos clave para el test:** dependencias entre jobs, gestión de claves en el pipeline, entornos y aprobaciones, comprobación después de desplegar y herramientas de generación de documentación.
+
+### 5.4 Monitorización, seguridad en el pipeline y jobs de rollback
+
+**Objetivo:** que el despliegue automático sea **fiable**: enterarse de que algo falla antes que los usuarios, impedir que llegue a producción código o imágenes con vulnerabilidades conocidas y poder **volver atrás** con un clic, o solo.
+
+**Contenidos de teoría**
+
+1. **Monitorización**
+   - Qué vigilar: **disponibilidad** (¿responde?), **latencia** (¿cuánto tarda?), **errores** (5xx en el log) y **recursos** (CPU, memoria, disco de la VM).
+   - Comprobaciones externas de `/health` (4.2): un monitor como **Uptime Kuma** en Docker, o un workflow con `schedule` que haga `curl` cada pocos minutos. **Alertas** por correo, Telegram o Discord.
+   - Métricas: `stub_status` de Nginx (3.2.2), `docker stats` y, como ampliación, **Prometheus + Grafana**.
+   - Logs: `docker compose logs`, rotación (`logging.options.max-size`) para que no llenen el disco y búsqueda de errores en el log de Nginx.
+2. **Seguridad en el pipeline** (cadena de suministro)
+   - **Mínimo privilegio** del workflow: bloque `permissions:` (por defecto `contents: read`) y secretos solo en los jobs y entornos que los necesitan.
+   - **Fijar las *actions*** por versión o por SHA: una *action* de terceros ejecuta código con tus secretos.
+   - **Dependencias:** Dependabot (avisos y *pull requests* de actualización, también de las *actions*).
+   - **Escaneo de imágenes** con **Trivy**: el job falla si la imagen tiene vulnerabilidades `CRITICAL`.
+   - **Secretos en el código:** *push protection* de GitHub y `gitleaks`. Si se escapa uno, se cambia (4.2).
+   - Opcional: análisis de código (CodeQL) y un escaneo con **OWASP ZAP** (*baseline*) contra `staging`.
+3. **Jobs de rollback**
+   - Requisito: **imágenes inmutables** etiquetadas con el SHA o la versión (5.2), nunca solo `latest`.
+   - **Rollback manual:** un workflow con `workflow_dispatch` y un parámetro `version` que vuelve a desplegar esa etiqueta.
+   - **Rollback automático:** si la comprobación posterior al despliegue (`/health`, 5.3) falla, un job con `if: failure()` despliega la etiqueta anterior.
+   - **Azul-verde** con Nginx (2.2): se levanta la versión nueva al lado, se cambia el `upstream` y se recarga; volver atrás es cambiarlo otra vez.
+   - El límite: **la base de datos**. Volver al artefacto anterior es fácil; deshacer una migración no siempre (4.2 §6): copia antes de desplegar y migraciones que solo añaden.
+
+**Práctica (1 h):** sobre el pipeline de 5.3, añadir Trivy (y provocar el fallo con una imagen base antigua), activar Dependabot, poner `permissions:` mínimos, montar un monitor de `/health` con alerta, y crear el workflow de rollback manual y el rollback automático cuando falla la comprobación posterior al despliegue (se provoca desplegando una versión rota).
+
+**Conceptos clave para el test:** métricas de disponibilidad y latencia, comprobaciones de salud y alertas, `permissions` y fijado de *actions*, Dependabot, escaneo de imágenes, *push protection*, imágenes inmutables, rollback manual y automático, azul-verde y el problema de las migraciones.
+
+### 5.5 Plataformas gestionadas: PaaS y BaaS (Vercel y Supabase)
+
+**Objetivo:** comparar todo lo montado a mano en la VM con plataformas que lo dan hecho, y saber elegir.
+
+**Contenidos de teoría**
+
+1. **Modelos de servicio** (repaso de 2.2): IaaS (la VM de Azure), **PaaS** (subes el código y la plataforma lo ejecuta), **BaaS** (base de datos, usuarios y ficheros como servicio) y SaaS. Quién se encarga de qué en cada uno (responsabilidad compartida).
+2. **Vercel (PaaS)**
+   - Importar el repositorio de GitHub: cada `push` a `main` despliega en producción y **cada *pull request* tiene su URL de vista previa** (entrega continua sin escribir el pipeline).
+   - *Build* automático, CDN, **HTTPS automático** y **dominio propio** con un registro DNS en Namecheap (4.3).
+   - **Variables de entorno** por entorno (*production*, *preview*, *development*): los secretos, fuera del código (4.2).
+   - Funciones *serverless*, límites del plan gratuito (Hobby: uso no comercial) y *rollback* con un clic (promover un despliegue anterior).
+3. **Supabase (BaaS)**
+   - **PostgreSQL gestionado**: copias, actualizaciones y conexiones resueltas por la plataforma (frente a MariaDB en Docker de 4.2).
+   - API REST generada a partir de las tablas, **autenticación** como servicio (correo, GitHub…; comparar con LDAP de 4.3) y almacenamiento de ficheros.
+   - **Claves:** la `anon` es pública y va en el navegador; la `service_role` es secreta y nunca sale del servidor. La seguridad real la ponen las **políticas RLS** (*Row Level Security*) de cada tabla.
+   - Límites del plan gratuito (el proyecto se pausa tras días sin uso).
+4. **VM frente a PaaS/BaaS**: coste, control, rendimiento, **dependencia del proveedor** (*lock-in*), portabilidad y qué se aprende. Equivalentes: Netlify, Render, Railway, Firebase, Azure App Service y Static Web Apps.
+
+**Práctica (1 h):** desplegar en Vercel una web sencilla (estática o con una función) conectada a una tabla `platos` en Supabase, con política RLS de solo lectura y las claves en las variables de Vercel; abrir un *pull request* y revisar su vista previa; publicarla en `app2.<alumno>.me`; y escribir en el `README.md` la comparación con el despliegue en la VM.
+
+**Conceptos clave para el test:** IaaS, PaaS, BaaS y SaaS, responsabilidad compartida, despliegues de vista previa, variables por entorno, dominio propio en un PaaS, PostgreSQL gestionado, clave `anon` frente a `service_role`, RLS, límites de los planes gratuitos y *lock-in*.
 
 ---
 
