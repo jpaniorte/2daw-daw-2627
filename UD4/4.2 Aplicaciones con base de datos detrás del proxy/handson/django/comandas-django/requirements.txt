@@ -1,0 +1,5 @@
+Django==5.2.*
+gunicorn==23.*
+# Driver de MySQL/MariaDB. Se compila al instalarlo: la imagen necesita
+# pkg-config, default-libmysqlclient-dev y build-essential.
+mysqlclient==2.2.*

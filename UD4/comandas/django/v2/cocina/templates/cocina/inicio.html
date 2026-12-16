@@ -1,0 +1,12 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Comandas · {{ local }}</title>
+<link rel="stylesheet" href="{% static 'cocina/estilo.css' %}"></head>
+<body>
+  <h1>🍽️ {{ local }}</h1>
+  <p class="pila">Comandas v2 · Django (Gunicorn) + MariaDB</p>
+  {% if error %}<p class="error">No hay carta: la base de datos no responde ({{ error }}).</p>{% endif %}
+  <ul>
+  {% for nombre, precio in platos %}  <li>{{ nombre }} <span>{{ precio }} €</span></li>
+  {% endfor %}</ul>
+  <p><a href="/estado">Estado del despliegue</a></p>
+</body></html>

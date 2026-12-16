@@ -322,7 +322,7 @@ Resultado probado: desde una IP no permitida, sin credenciales → **401**; con 
 
 > Detrás de un proxy, la IP que ve Nginx es la del proxy, no la del cliente. Lo veremos en 3.2.2 (`X-Forwarded-For`).
 
-Avance: en el bloque 4.2.1 esta misma zona se validará contra un directorio **LDAP** en lugar de un fichero.
+Avance: en el bloque 4.3 esta misma zona se validará contra un directorio **LDAP** en lugar de un fichero.
 
 ## 7. Cabeceras de seguridad
 

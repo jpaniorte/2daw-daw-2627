@@ -66,3 +66,7 @@ digitalizacion/generador/pildoras_audio/.venv/
 digitalizacion/generador/pildoras_audio/logs/
 digitalizacion/generador/pildoras_audio/__pycache__/
 programacion
+
+# UD4: soluciones de referencia de las prácticas (compose, Dockerfiles, .env).
+# Se quedan en local; los artefactos (handson/ y su zip) sí se suben.
+UD4/**/solucion/

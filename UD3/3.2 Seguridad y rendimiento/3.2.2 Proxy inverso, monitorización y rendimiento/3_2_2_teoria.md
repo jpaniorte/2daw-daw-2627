@@ -10,7 +10,7 @@ permalink: /servidores-web/semana-4/teoria/
 
 > Hasta ahora Nginx **servía ficheros**. En un despliegue real casi nunca lo hace: se coloca **delante** de las aplicaciones (Node, Java, Python…) y actúa de puerta de entrada: cifra con HTTPS, reparte el trabajo entre varias copias, comprime y guarda en caché. Hoy aprendemos a configurarlo, a **vigilar** que funciona y a **medir** si va rápido.
 
-Todo se practica en local con Docker Compose: Nginx y dos contenedores de aplicación (`traefik/whoami`, que responde con su nombre y con las cabeceras que recibe). Lo que aprendas aquí es lo que montarás en la VM y, en el bloque 4.1.2, con una base de datos detrás.
+Todo se practica en local con Docker Compose: Nginx y dos contenedores de aplicación (`traefik/whoami`, que responde con su nombre y con las cabeceras que recibe). Lo que aprendas aquí es lo que montarás en la VM y, en el bloque 4.2, con una base de datos detrás.
 
 ## Planificación orientativa
 
@@ -209,7 +209,7 @@ Si un servidor falla `max_fails` veces dentro de `fail_timeout`, Nginx lo **apar
 Si la aplicación guarda la sesión **en la memoria** de cada copia, con balanceo un usuario inicia sesión en `app1` y su siguiente petición cae en `app2`, que no lo conoce: parece que «se desconecta». Soluciones (bloque 2.1):
 
 - **`ip_hash`**: el cliente va siempre al mismo backend (pegajoso). Simple, pero reparte peor y falla si ese backend cae o si muchos clientes salen por la misma IP.
-- **Sesión compartida**: la aplicación guarda la sesión fuera (base de datos, Redis). Es la solución buena: las copias son intercambiables. La veremos en 4.1.2.
+- **Sesión compartida**: la aplicación guarda la sesión fuera (base de datos, Redis). Es la solución buena: las copias son intercambiables. La veremos en 4.2.
 
 ## 7. Monitorización
 

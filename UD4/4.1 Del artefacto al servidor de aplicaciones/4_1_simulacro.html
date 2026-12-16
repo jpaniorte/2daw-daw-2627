@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulacro de test — servidores de aplicaciones, bloque 4.1: del artefacto al servidor de aplicaciones</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e2e4e9;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --good: #16a34a;
+    --good-bg: #dcfce7;
+    --bad: #dc2626;
+    --bad-bg: #fee2e2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .app {
+    width: 100%;
+    max-width: 720px;
+  }
+  header.top {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header.top h1 {
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+  }
+  header.top p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  #start-screen p { color: var(--muted); line-height: 1.5; }
+  .btn {
+    display: inline-block;
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:disabled { background: #b9c3d6; cursor: not-allowed; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--brand);
+    border: 1px solid var(--brand);
+  }
+  .btn.secondary:hover { background: #eff4ff; }
+  .btn-row { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .progress-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--brand);
+    transition: width 0.2s ease;
+  }
+  .question-text {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0 0 20px;
+    line-height: 1.4;
+  }
+  .options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 0.98rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .option:hover:not(.disabled) { border-color: var(--brand); }
+  .option.disabled { cursor: default; }
+  .option .letter {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .option.correct { border-color: var(--good); background: var(--good-bg); }
+  .option.correct .letter { background: var(--good); color: #fff; }
+  .option.incorrect { border-color: var(--bad); background: var(--bad-bg); }
+  .option.incorrect .letter { background: var(--bad); color: #fff; }
+  code {
+    background: #eef0f4;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.9em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .option.correct code, .option.incorrect code { background: rgba(255,255,255,0.6); }
+
+  .footer-row {
+    margin-top: 22px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #results-screen .score-box {
+    text-align: center;
+    padding: 20px 0 8px;
+  }
+  #results-screen .score-number {
+    font-size: 2.6rem;
+    font-weight: 800;
+  }
+  #results-screen .score-label {
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .review-item {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .review-item:first-of-type { border-top: none; margin-top: 8px; }
+  .review-q {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.98rem;
+  }
+  .review-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .review-badge.ok { background: var(--good-bg); color: var(--good); }
+  .review-badge.ko { background: var(--bad-bg); color: var(--bad); }
+  .review-line { font-size: 0.9rem; color: var(--muted); margin: 2px 0; }
+  .review-line .val-ok { color: var(--good); font-weight: 600; }
+  .review-line .val-ko { color: var(--bad); font-weight: 600; }
+  .explanation {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--brand);
+    background: #eff4ff;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .explanation:empty { display: none; }
+  .explanation p { margin: 0 0 8px; }
+  .explanation p:last-child { margin-bottom: 0; }
+  .explanation .ref { color: var(--muted); font-size: 0.85rem; }
+  .review-item .explanation { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Simulacro de test — servidores de aplicaciones, bloque 4.1: del artefacto al servidor de aplicaciones</h1>
+    <p>20 preguntas al azar del banco de 80 · Despliegue de Aplicaciones Web (0614)</p>
+  </header>
+
+  <div class="card">
+
+    <div id="start-screen" class="screen active">
+      <p>Se elegirán <strong>20 preguntas al azar</strong> de las 80 disponibles, en orden aleatorio. Tras responder cada una verás si has acertado, y al final tendrás tu nota junto con un repaso completo.</p>
+      <div class="btn-row">
+        <button class="btn" id="start-btn">Empezar simulacro</button>
+      </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+      <div class="progress-wrap">
+        <span id="progress-label">Pregunta 1/20</span>
+        <span id="score-label">Aciertos: 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <p class="question-text" id="question-text"></p>
+      <ul class="options" id="options-list"></ul>
+      <div class="explanation" id="explanation"></div>
+      <div class="footer-row">
+        <button class="btn" id="next-btn" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <div id="results-screen" class="screen">
+      <div class="score-box">
+        <div class="score-number" id="score-number">0/20</div>
+        <div class="score-label" id="score-percent">0%</div>
+      </div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn" id="restart-btn">Repetir con otras 20 preguntas</button>
+      </div>
+      <div id="review-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [{"n": 1, "q": "Desarrollo te entrega `comandas.war` y su `REQUISITOS.md`. Para que funcione en producción, el administrador propone abrir el WAR y cambiar dentro el nombre del local. ¿Qué principio rompe?", "opts": ["Que los WAR deben firmarse digitalmente antes de copiarlos al servidor de producción.", "Que el mismo artefacto sirva en todos los entornos, con la configuración fuera.", "Que solo Tomcat 9 permite modificar un WAR ya compilado sin volver a empaquetar.", "Ninguno, porque el WAR es un ZIP y editarlo es la forma prevista de configurarlo."], "correct": 1, "exp": "Lo que cambia entre entornos (nombres, contraseñas, URL) va fuera del artefacto; si hay que editarlo para desplegar, algo está mal.", "ref": "Apartado de la teoría: §1.1."}, {"n": 2, "q": "En el reparto de tareas del bloque, ¿qué entrega **sistemas**?", "opts": ["El código fuente corregido para que funcione con la versión del servidor elegida.", "El artefacto compilado y la hoja de requisitos que describe lo que necesita.", "Las pruebas unitarias de la aplicación y el informe de cobertura del código.", "El entorno: servidor de aplicaciones, configuración, proxy y usuarios."], "correct": 3, "exp": "Desarrollo entrega artefacto + requisitos; sistemas monta el entorno donde se ejecuta.", "ref": "Apartado de la teoría: §1.1."}, {"n": 3, "q": "De las seis preguntas de la receta de despliegue, ¿cuál corresponde a «conectarlo con Nginx»?", "opts": ["La sexta: estáticos, IP real y HTTPS.", "La tercera: dónde va el artefacto dentro del contenedor elegido.", "La primera: qué servidor de aplicaciones ejecuta el artefacto.", "La quinta: en qué puerto escucha y con qué protocolo habla."], "correct": 0, "exp": "Las preguntas 1–5 son levantar el contenedor; la 6 es conectarlo con Nginx (estáticos, IP real, HTTPS).", "ref": "Apartado de la teoría: §1.3."}, {"n": 4, "q": "¿Qué diferencia a Tomcat de WildFly o Payara?", "opts": ["Tomcat es de pago y los otros son libres, aunque implementan las mismas APIs.", "Tomcat implementa Jakarta EE completo, con EJB y JMS, y los otros solo la parte web.", "Tomcat solo implementa la parte web de Jakarta EE (Servlets, JSP, WebSocket).", "Tomcat solo ejecuta aplicaciones Spring Boot empaquetadas como JAR ejecutables."], "correct": 2, "exp": "Tomcat es un contenedor de servlets; WildFly, Payara u Open Liberty implementan Jakarta EE completo.", "ref": "Apartado de la teoría: §2.1."}, {"n": 5, "q": "¿Por qué puedes cambiar Gunicorn por uWSGI sin tocar el código de Django?", "opts": ["Porque uWSGI convierte el código de Django a su propio formato al arrancar.", "Porque los dos implementan el mismo contrato, WSGI.", "Porque Django incluye los dos servidores y elige uno según la variable DEBUG.", "Porque los dos hablan FastCGI con Nginx, igual que PHP-FPM en la pila PHP."], "correct": 1, "exp": "La aplicación se escribe contra un contrato (Servlet, WSGI, FastCGI…) y cualquier servidor que lo implemente la ejecuta.", "ref": "Apartado de la teoría: §2.1."}, {"n": 6, "q": "Asocia cada pila con su contrato entre servidor y aplicación. ¿Cuál es correcta?", "opts": ["Java → WSGI · PHP → Servlets · Python → FastCGI.", "Java → Servlets · PHP → FastCGI · Python → WSGI/ASGI.", "Java → FastCGI · PHP → WSGI · Python → Servlets.", "Java → ASGI · PHP → Servlets · Python → FastCGI."], "correct": 1, "exp": "Tabla del panorama de servidores de aplicaciones.", "ref": "Apartado de la teoría: §2.1."}, {"n": 7, "q": "En el modelo común, ¿qué hace el **servidor de aplicaciones** que no hace Nginx?", "opts": ["Reparte las peticiones entre varios servidores web.", "Resuelve los nombres de los servicios de Docker.", "Ejecuta código para generar la respuesta.", "Termina TLS y sirve los ficheros estáticos al cliente."], "correct": 2, "exp": "Barra frente a cocina: Nginx sirve y reparte; el servidor de aplicaciones cocina (ejecuta código).", "ref": "Apartado de la teoría: §2."}, {"n": 8, "q": "En Node.js, ¿quién hace de servidor de aplicaciones?", "opts": ["PHP-FPM, que también ejecuta JavaScript a través del protocolo FastCGI.", "El propio proceso `node`, que abre su puerto; PM2 puede gestionarlo.", "Gunicorn, porque WSGI admite cualquier lenguaje interpretado moderno.", "Tomcat, con un conector especial que carga ficheros `.js` como servlets."], "correct": 1, "exp": "En Node la aplicación abre su propio puerto; PM2 gestiona procesos.", "ref": "Apartado de la teoría: §2.1."}, {"n": 9, "q": "Una aplicación compilada con `javax.servlet` se despliega en Tomcat 10.1. El log dice `Deployment ... has finished in [14] ms`, pero `/legacy/hola` da 404. ¿Por qué?", "opts": ["El despliegue no ha terminado aún: Tomcat tarda un minuto en activar los servlets.", "Tomcat 10 solo reconoce `jakarta.*` e ignora en silencio las clases `javax`.", "Falta el fichero de contexto, sin el cual Tomcat no publica ninguna ruta de la app.", "La aplicación necesita Java 8 y Tomcat 10.1 la arranca con Java 17 sin avisar."], "correct": 1, "exp": "Desde Tomcat 10 la API es `jakarta`; las anotaciones `javax` se ignoran sin error.", "ref": "Apartado de la teoría: §4.4."}, {"n": 10, "q": "Para que Tomcat 10.1 convierta automáticamente un WAR `javax`, ¿dónde se copia?", "opts": ["En `webapps.dist/`.", "En `lib/` de Tomcat.", "En `webapps-javaee/`.", "En `work/Catalina/`."], "correct": 2, "exp": "Tomcat migra lo que aparece en `webapps-javaee/` y lo despliega en `webapps/`.", "ref": "Apartado de la teoría: §4.4."}, {"n": 11, "q": "Arrancas `tomcat:10.1-jdk17` y `curl localhost:8080/` da 404. ¿Qué ocurre?", "opts": ["La imagen necesita un `tomcat-users.xml` válido antes de responder.", "El conector HTTP viene comentado y hay que activarlo en `server.xml`.", "`webapps/` está vacía: los ejemplos y el Manager están en `webapps.dist/`.", "Tomcat escucha en el 8443 por defecto y el 8080 solo redirige allí."], "correct": 2, "exp": "La imagen deja `webapps/` vacía a propósito; no hay nada desplegado en `/`.", "ref": "Apartado de la teoría: §3.6."}, {"n": 12, "q": "¿Dónde van los `.jar` que usa **solo** una aplicación concreta?", "opts": ["En `WEB-INF/lib/` dentro de su WAR.", "En `lib/` de Tomcat, junto a `servlet-api.jar`.", "En `META-INF/` dentro del propio WAR desplegado.", "En `conf/Catalina/localhost/` con su contexto."], "correct": 0, "exp": "`WEB-INF/lib/` es de la aplicación; `lib/` es del servidor y lo comparten todas.", "ref": "Apartado de la teoría: §4.1."}, {"n": 13, "q": "Un usuario pide `http://servidor/comandas/WEB-INF/web.xml`. ¿Qué pasa?", "opts": ["Lo descarga solo si el usuario tiene el rol `manager-gui`.", "Lo descarga, porque está dentro del WAR desplegado.", "Tomcat nunca sirve `WEB-INF/`: no lo entrega.", "Lo descarga si `autoDeploy` está a `true` en el `<Host>`."], "correct": 2, "exp": "`WEB-INF/` contiene código y configuración y no es accesible por URL.", "ref": "Apartado de la teoría: §4.1."}, {"n": 14, "q": "¿Qué es el **descriptor de despliegue** de una aplicación Java?", "opts": ["`META-INF/MANIFEST.MF`, que indica la clase principal del JAR ejecutable.", "`conf/server.xml`, donde sistemas declara los puertos y los hosts virtuales.", "`WEB-INF/web.xml`, donde desarrollo declara servlets, filtros y seguridad.", "`conf/tomcat-users.xml`, que dice qué usuarios tienen cada rol del servidor."], "correct": 2, "exp": "El descriptor de despliegue es el `web.xml` de la aplicación.", "ref": "Apartado de la teoría: §4.2."}, {"n": 15, "q": "El `web.xml` de Comandas exige el rol `jefe-cocina` en `/admin/*`. ¿Quién decide qué usuarios tienen ese rol?", "opts": ["Desarrollo, en el propio `web.xml`.", "Nginx, con `auth_basic_user_file`.", "Sistemas, en el *realm* del servidor.", "El navegador, al guardar la contraseña."], "correct": 2, "exp": "El desarrollador declara el rol necesario; los usuarios y sus roles se definen en el servidor.", "ref": "Apartado de la teoría: §4.2, §7.2."}, {"n": 16, "q": "Copias `tienda#v2.war` en `webapps/`. ¿En qué ruta queda?", "opts": ["`/tienda#v2/`", "`/v2/tienda/`", "`/tienda-v2/`", "`/tienda/v2/`"], "correct": 3, "exp": "El `#` del nombre del fichero equivale a una barra en la ruta de contexto.", "ref": "Apartado de la teoría: §5.1."}, {"n": 17, "q": "Quieres que Comandas responda en `/` y no en `/comandas/`. ¿Qué es lo más limpio?", "opts": ["Desplegar el artefacto con el nombre `ROOT.war`.", "Reescribir la ruta en Nginx con `rewrite` y `proxy_redirect`.", "Cambiar `appBase` del `<Host>` a la carpeta de la aplicación.", "Editar el `web.xml` del WAR para quitarle el prefijo de ruta."], "correct": 0, "exp": "El nombre del fichero decide la ruta; `ROOT.war` es la raíz. Reescribir en Nginx obliga a corregir cookies y redirecciones.", "ref": "Apartado de la teoría: §5.1, §8.3."}, {"n": 18, "q": "Con las credenciales correctas, `curl -u admin:... localhost:8080/manager/html` desde el host da 403, y desde dentro del contenedor, 200. ¿Por qué?", "opts": ["El usuario tiene `manager-script` y la interfaz HTML exige otro rol.", "Una `RemoteCIDRValve` del Manager solo admite `127.0.0.0/8` y `::1`.", "El Manager solo funciona por HTTPS y el host conecta por HTTP plano.", "Docker bloquea las peticiones con usuario y contraseña hacia los contenedores."], "correct": 1, "exp": "El `META-INF/context.xml` del Manager restringe por IP; desde el host llega la IP de la red de Docker.", "ref": "Apartado de la teoría: §5.3."}, {"n": 19, "q": "Un pipeline de CI va a desplegar con `curl -T app.war .../manager/text/deploy`. ¿Qué rol necesita su usuario?", "opts": ["`manager-script`", "`manager-jmx`", "`manager-gui`", "`admin-gui`"], "correct": 0, "exp": "La interfaz de texto (`/manager/text/`) es la de los scripts; la HTML exige `manager-gui`.", "ref": "Apartado de la teoría: §5.3."}, {"n": 20, "q": "¿Por qué no se dan `manager-gui` y `manager-script` al mismo usuario?", "opts": ["Porque `manager-script` anula los permisos que concede `manager-gui`.", "Porque la interfaz de texto solo admite usuarios sin contraseña.", "Porque Tomcat no permite que un usuario tenga dos roles a la vez.", "Porque la interfaz HTML tiene protección CSRF y la de texto no."], "correct": 3, "exp": "Un usuario con ambos roles expondría la interfaz sin CSRF a ataques desde el navegador.", "ref": "Apartado de la teoría: §5.3."}, {"n": 21, "q": "¿Cuál es la forma adecuada de llevar el WAR al contenedor en **producción y CI/CD**?", "opts": ["Una imagen propia con `COPY comandas.war /usr/local/tomcat/webapps/`.", "Editar el WAR dentro del contenedor con `vi` para ajustar la configuración.", "Descargarlo desde la propia aplicación Manager con la interfaz HTML.", "`docker cp` tras cada arranque, porque así siempre está la última versión."], "correct": 0, "exp": "La imagen propia es el artefacto final; `docker cp` se pierde al recrear el contenedor.", "ref": "Apartado de la teoría: §5.2."}, {"n": 22, "q": "Un despliegue falla porque falta una clase. ¿Dónde lo ves con la imagen Docker?", "opts": ["En `docker logs tomcat`, como `SEVERE` con la excepción.", "En `conf/web.xml`, que Tomcat reescribe con el error del despliegue.", "En ningún sitio: Tomcat no registra errores de despliegue.", "En `localhost_access_log`, con un código 500 en cada línea."], "correct": 0, "exp": "`catalina.out` va a la salida estándar del contenedor; los errores aparecen como `SEVERE`.", "ref": "Apartado de la teoría: §5.4."}, {"n": 23, "q": "¿Qué componente de `server.xml` corresponde a **una aplicación web**?", "opts": ["`Connector`", "`Engine`", "`Context`", "`Service`"], "correct": 2, "exp": "Server → Service → Connector/Engine → Host → Context (una aplicación).", "ref": "Apartado de la teoría: §3.4."}, {"n": 24, "q": "¿Para qué sirve el puerto 8005 de Tomcat?", "opts": ["Para apagarlo enviando `SHUTDOWN` desde la propia máquina.", "Para el conector HTTPS, una vez configurado el almacén de claves.", "Para la interfaz de texto del Manager que usan los scripts de CI.", "Para el conector AJP que usan Apache `mod_jk` y `mod_proxy_ajp`."], "correct": 0, "exp": "8005 es el puerto de apagado; AJP es el 8009 y HTTPS el 8443.", "ref": "Apartado de la teoría: §3.5."}, {"n": 25, "q": "Para el WAR `comandas.war` en el host `localhost`, ¿dónde va el fichero de contexto que escribe sistemas?", "opts": ["`conf/Catalina/localhost/comandas.xml`", "`webapps/comandas/META-INF/context.xml`", "`conf/context.xml` con un `<Context path=\"/comandas\">`", "`conf/Catalina/comandas/localhost.xml`"], "correct": 0, "exp": "La ruta sigue el árbol: `conf/<Engine>/<Host>/<contexto>.xml`, y tiene prioridad sobre el `META-INF/context.xml` del WAR.", "ref": "Apartado de la teoría: §6.1."}, {"n": 26, "q": "Despliegas el artefacto como `ROOT.war` y pones la configuración en `conf/Catalina/localhost/comandas.xml`. `/estado` sigue diciendo `[FALTA]`. ¿Por qué?", "opts": ["`ROOT.war` no admite fichero de contexto: hay que usar `server.xml`.", "`<Environment>` solo funciona si la aplicación está en `/comandas`.", "El nombre del contexto no coincide: debería llamarse `ROOT.xml`.", "Falta reiniciar el contenedor, porque Tomcat no vigila esa carpeta."], "correct": 2, "exp": "El fichero de contexto se llama como el WAR: `ROOT.war` → `ROOT.xml`.", "ref": "Apartado de la teoría: §6.1."}, {"n": 27, "q": "En `<Environment name=\"comandas/local\" ... override=\"false\"/>`, ¿qué hace `override=\"false\"`?", "opts": ["Impide que la aplicación sobrescriba el valor desde su `web.xml`.", "Hace que la variable de entorno del contenedor gane sobre el XML.", "Obliga a reiniciar Tomcat entero para que el cambio tenga efecto.", "Impide que Tomcat recargue la aplicación cuando cambia el fichero."], "correct": 0, "exp": "`override=\"false\"`: el valor del servidor manda sobre el `env-entry` de la aplicación.", "ref": "Apartado de la teoría: §6.1."}, {"n": 28, "q": "Para que Tomcat sustituya `${DB_USER}` por la variable de entorno, ¿qué hace falta?", "opts": ["Usar la sintaxis `%DB_USER%` en lugar de `${DB_USER}` dentro del fichero de contexto.", "Nada: Tomcat sustituye todas las variables de entorno en sus XML desde la versión 9.", "Declarar la variable en `catalina.properties` con el prefijo `env.` delante del nombre.", "`-Dorg.apache.tomcat.util.digester.PROPERTY_SOURCE=...EnvironmentPropertySource` en `JAVA_OPTS`."], "correct": 3, "exp": "Hay que activar `EnvironmentPropertySource` como fuente de propiedades del digester.", "ref": "Apartado de la teoría: §6.2."}, {"n": 29, "q": "Creas el fichero de contexto con Tomcat ya arrancado. ¿Qué pasa?", "opts": ["Tomcat se detiene con `SEVERE` porque hay dos contextos para el mismo WAR.", "Tomcat lo detecta y vuelve a desplegar la aplicación con la nueva configuración.", "Nada hasta reiniciar el contenedor: los contextos solo se leen al arrancar.", "Tomcat lo ignora porque la aplicación ya tiene un `META-INF/context.xml`."], "correct": 1, "exp": "El log muestra `Undeploying context` y `Deploying deployment descriptor`.", "ref": "Apartado de la teoría: §6.1."}, {"n": 30, "q": "`luis` tiene contraseña correcta pero solo el rol `camarero`. Pide `/comandas/admin/`. ¿Qué responde Tomcat?", "opts": ["403", "401", "404", "302"], "correct": 0, "exp": "401: no sé quién eres; 403: sé quién eres y no puedes pasar.", "ref": "Apartado de la teoría: §7.2."}, {"n": 31, "q": "Cambias `tomcat-users.xml` con Tomcat 10.1 en marcha. ¿Qué ocurre?", "opts": ["Nada hasta reiniciar el contenedor de Tomcat entero.", "Falla, porque el fichero está bloqueado mientras Tomcat se ejecuta.", "Tomcat repliega todas las aplicaciones y las vuelve a desplegar.", "Lo recarga solo (`Reloading memory user database`)."], "correct": 3, "exp": "Tomcat 10.1 vigila `tomcat-users.xml` y lo recarga.", "ref": "Apartado de la teoría: §7.2."}, {"n": 32, "q": "Quieres que los usuarios de Tomcat salgan del directorio de la empresa. ¿Qué *realm* usas?", "opts": ["`UserDatabaseRealm`", "`JNDIRealm`", "`LockOutRealm`", "`DataSourceRealm`"], "correct": 1, "exp": "`JNDIRealm` consulta un directorio LDAP; `LockOutRealm` solo envuelve a otro para bloquear tras fallos.", "ref": "Apartado de la teoría: §7.1."}, {"n": 33, "q": "¿Qué es una **válvula** (*Valve*) en Tomcat?", "opts": ["Un componente del servidor que intercepta las peticiones antes que la aplicación.", "Un tipo de conector que limita el ancho de banda de cada conexión entrante.", "Un *realm* especial que valida certificados de cliente en lugar de contraseñas.", "Un filtro que el desarrollador declara en `web.xml` y viaja dentro del WAR."], "correct": 0, "exp": "Es como un filtro, pero del servidor (Engine, Host o Context), no de la aplicación.", "ref": "Apartado de la teoría: §7.3."}, {"n": 34, "q": "¿Dónde es lo habitual terminar TLS en una pila Tomcat + Nginx?", "opts": ["En los dos, con el mismo certificado PEM.", "En Tomcat, con un *keystore* en el 8443.", "En Nginx, con los PEM de Let's Encrypt.", "En el conector AJP, que ya va cifrado."], "correct": 2, "exp": "Terminación en el proxy: un solo punto, renovación automática con Certbot.", "ref": "Apartado de la teoría: §7.4."}, {"n": 35, "q": "¿Cuál de estas medidas **no** forma parte del bastionado de Tomcat del bloque?", "opts": ["Copiar `examples` y `docs` de `webapps.dist/` para tener ayuda en producción.", "No publicar el 8080 a Internet: solo Nginx habla con Tomcat por la red interna.", "Ejecutarlo con un usuario sin privilegios en una imagen propia con `USER`.", "No exponer el Manager: no desplegarlo, o usarlo solo por un túnel SSH."], "correct": 0, "exp": "Las aplicaciones de ejemplo no se despliegan en producción.", "ref": "Apartado de la teoría: §7.5."}, {"n": 36, "q": "¿Por qué el conector AJP viene comentado desde 2020?", "opts": ["Porque AJP no admite HTTP/2 y los navegadores lo rechazan.", "Por Ghostcat (CVE-2020-1938): permitía leer ficheros de las apps.", "Porque Nginx dejó de soportarlo y ya ningún proxy lo utiliza.", "Porque consumía el puerto 8080 y chocaba con el conector HTTP."], "correct": 1, "exp": "Ghostcat explotaba un AJP expuesto. Con Nginx hablamos HTTP y no se necesita.", "ref": "Apartado de la teoría: §3.5."}, {"n": 37, "q": "Detrás de Nginx, sin más configuración, `/estado` de Tomcat muestra `IP cliente: 172.18.0.3`. ¿De quién es esa IP?", "opts": ["Del propio contenedor de Tomcat.", "Del cliente, vista a través del NAT.", "Del contenedor de Nginx.", "De la puerta de enlace de Docker."], "correct": 2, "exp": "Tomcat ve la conexión TCP que le abre Nginx; las cabeceras X-Forwarded-* no las usa si nadie se lo dice.", "ref": "Apartado de la teoría: §8.1."}, {"n": 38, "q": "¿Qué añade la IP real y el esquema a Tomcat detrás del proxy?", "opts": ["`<Valve className=\"org.apache.catalina.valves.RemoteCIDRValve\"/>`", "`<Valve className=\"org.apache.catalina.valves.AccessLogValve\"/>`", "`<Valve className=\"org.apache.catalina.valves.RemoteAddrValve\"/>`", "`<Valve className=\"org.apache.catalina.valves.RemoteIpValve\"/>`"], "correct": 3, "exp": "`RemoteIpValve` toma IP y esquema de `X-Forwarded-For`/`X-Forwarded-Proto`.", "ref": "Apartado de la teoría: §8.1."}, {"n": 39, "q": "Un cliente de Internet envía su propio `X-Forwarded-For: 1.2.3.4` directo a Tomcat. ¿Por qué `RemoteIpValve` no se lo cree?", "opts": ["Porque la cabecera solo es válida si va acompañada de `X-Real-IP` coincidente.", "Solo atiende cabeceras llegadas desde proxies de confianza (`internalProxies`).", "Porque Tomcat borra todas las cabeceras X-* antes de pasar la petición a la app.", "Porque comprueba la firma digital que Nginx añade a cada cabecera reenviada."], "correct": 1, "exp": "Por defecto confía en redes privadas; si la cabecera llega de otra IP, la ignora.", "ref": "Apartado de la teoría: §8.1."}, {"n": 40, "q": "Tomcat está parado y pides la aplicación a través de Nginx. ¿Qué código recibes?", "opts": ["503", "404", "502", "504"], "correct": 2, "exp": "Nginx no puede conectar con el upstream: 502 Bad Gateway.", "ref": "Apartado de la teoría: §8.4."}, {"n": 41, "q": "Recién hecho `docker compose up`, la primera petición a Tomcat da 502 y a los pocos segundos funciona. ¿Explicación más probable?", "opts": ["Docker aún no había creado la red frontal.", "El WAR se corrompe en la primera petición.", "Nginx cachea el 502 durante unos segundos.", "Tomcat aún estaba arrancando y desplegando."], "correct": 3, "exp": "Tomcat tarda en arrancar; en 4.2 se resuelve con `healthcheck`.", "ref": "Apartado de la teoría: §8.4."}, {"n": 42, "q": "Los estáticos de una aplicación Java están dentro del WAR. ¿Qué opción del bloque **no** es válida?", "opts": ["Extraerlos a un volumen que monte Nginx, si el tráfico lo justifica.", "Que Nginx los lea directamente del `.war` con `alias` a la ruta del fichero.", "Que los sirva Tomcat: basta con el `proxy_pass` de todas las rutas.", "Que Nginx los guarde en caché con `proxy_cache` y `expires` en su `location`."], "correct": 1, "exp": "Nginx no lee dentro de un ZIP; las otras tres son las opciones del bloque.", "ref": "Apartado de la teoría: §8.2."}, {"n": 43, "q": "Si reescribes la ruta en Nginx (`proxy_pass http://tomcat:8080/comandas/;`) para servir la app en `/`, ¿qué hay que corregir además?", "opts": ["El certificado TLS, que deja de ser válido al cambiar la ruta de la aplicación.", "El `server.xml` de Tomcat, para declarar un segundo `<Host>` con la ruta raíz.", "Nada: Tomcat detecta la reescritura por la cabecera Host y adapta sus rutas solo.", "Las cookies y redirecciones que siguen llevando `/comandas` (`proxy_cookie_path`, `proxy_redirect`)."], "correct": 3, "exp": "Por eso lo limpio es `ROOT.war`.", "ref": "Apartado de la teoría: §8.3."}, {"n": 44, "q": "En la práctica, el `server` por defecto de Nginx tiene `return 444;`. ¿Qué hace `curl` contra él?", "opts": ["Recibe la conexión cerrada sin respuesta (`Empty reply from server`).", "Recibe un código HTTP 444 con una página de error estándar de Nginx.", "Queda esperando hasta que se agota el tiempo de conexión configurado.", "Recibe una redirección 301 al primer `server_name` del fichero."], "correct": 0, "exp": "444 es un código especial de Nginx: cierra sin responder (curl sale con código 52).", "ref": "Apartado de la teoría: Práctica 4.1."}, {"n": 45, "q": "Desde otro contenedor, `curl http://php:9000/` da `Connection reset by peer`. ¿Por qué?", "opts": ["El puerto de PHP-FPM es el 9001.", "PHP-FPM solo escucha en `127.0.0.1`.", "PHP-FPM habla FastCGI, no HTTP.", "Falta publicar el 9000 en Compose."], "correct": 2, "exp": "No se le puede hacer `curl` ni `proxy_pass`: hace falta un servidor que hable FastCGI.", "ref": "Apartado de la teoría: §9.2."}, {"n": 46, "q": "¿Qué directiva de Nginx conecta con PHP-FPM?", "opts": ["`grpc_pass php:9000;`", "`proxy_pass http://php:9000;`", "`uwsgi_pass php:9000;`", "`fastcgi_pass php:9000;`"], "correct": 3, "exp": "FastCGI, no proxy HTTP.", "ref": "Apartado de la teoría: §9.4."}, {"n": 47, "q": "Nginx responde `File not found.` con 404 para `index.php`. ¿Cuál es una causa típica?", "opts": ["El fichero `index.php` tiene permisos 644 y PHP-FPM exige que sea ejecutable.", "Nginx necesita la extensión `pdo_mysql` para poder pasar ficheros a PHP-FPM.", "Falta `SCRIPT_FILENAME` o el código no está en la misma ruta en el contenedor de PHP.", "PHP-FPM no tiene `php.ini` y por eso no sabe en qué carpeta buscar los scripts."], "correct": 2, "exp": "FPM recibe una ruta y no encuentra el fichero: falta el parámetro o la ruta no existe en su contenedor.", "ref": "Apartado de la teoría: §9.4."}, {"n": 48, "q": "¿Por qué Nginx y PHP-FPM montan **el mismo código en la misma ruta**?", "opts": ["Nginx sirve los estáticos y FPM busca el `.php` en su propio sistema de ficheros.", "Porque PHP-FPM reenvía a Nginx los estáticos que encuentra junto al código.", "Porque Docker no permite que dos contenedores usen rutas distintas en un volumen.", "Porque Nginx compila el código PHP antes de enviárselo a FPM por FastCGI."], "correct": 0, "exp": "FPM no sirve estáticos; Nginx pasa la ruta del script y FPM la abre en su contenedor.", "ref": "Apartado de la teoría: §9.4."}, {"n": 49, "q": "¿Qué valor tiene `display_errors` en `php:8.3-fpm` sin tocar nada?", "opts": ["No existe: FPM no puede mostrar errores al visitante.", "`1`: no hay `php.ini` y se usan los valores internos.", "`Off` solo para FPM y `On` solo para la línea de comandos.", "`0`: la imagen trae el `php.ini` de producción activado."], "correct": 1, "exp": "La imagen no trae `php.ini`; `php_ini_loaded_file()` devuelve vacío y `display_errors` es 1.", "ref": "Apartado de la teoría: §9.3."}, {"n": 50, "q": "¿Cómo se activa la configuración de producción de PHP en una imagen propia?", "opts": ["`php-fpm --production` en el `command`", "`ENV PHP_ENV=production` en el Dockerfile", "`docker-php-ext-install production`", "`cp \"$PHP_INI_DIR/php.ini-production\" \"$PHP_INI_DIR/php.ini\"`"], "correct": 3, "exp": "La imagen trae las plantillas `php.ini-development` y `php.ini-production`.", "ref": "Apartado de la teoría: §9.3."}, {"n": 51, "q": "`getenv('COMANDAS_LOCAL')` devuelve el valor del `environment` de Compose. ¿Por qué funciona en FPM?", "opts": ["Porque PHP-FPM lee el `.env` del proyecto al arrancar el *pool*.", "Porque Nginx reenvía todas las variables de entorno por FastCGI.", "La imagen oficial configura `clear_env = no` en el *pool*.", "Porque `php.ini-production` copia el entorno en `$_SERVER`."], "correct": 2, "exp": "Por defecto FPM limpia el entorno; la imagen oficial lo desactiva.", "ref": "Apartado de la teoría: §9.3."}, {"n": 52, "q": "PHP ve en verde la IP real del cliente **sin** configurar cabeceras. ¿Por qué?", "opts": ["La imagen trae un módulo `remoteip` como el de Apache, ya activo.", "PHP-FPM consulta a Docker qué IP tenía la conexión original.", "PHP lee `X-Forwarded-For` y lo copia en `REMOTE_ADDR` por defecto.", "Por FastCGI, Nginx pasa `REMOTE_ADDR` con la IP del cliente."], "correct": 3, "exp": "`REMOTE_ADDR` va en `fastcgi_params` con `$remote_addr`.", "ref": "Apartado de la teoría: §9.4."}, {"n": 53, "q": "En `www.conf` de la imagen, `pm.max_children = 5`. ¿Qué significa?", "opts": ["Como máximo 5 contenedores de PHP-FPM.", "Cinco reinicios antes de dar el *pool* por caído.", "Como máximo 5 *workers* de Nginx por cada FPM.", "Como máximo 5 peticiones PHP a la vez."], "correct": 3, "exp": "El *pool* tiene como mucho 5 procesos hijos atendiendo peticiones.", "ref": "Apartado de la teoría: §9.2."}, {"n": 54, "q": "En el artefacto PHP, ¿qué carpeta debe ser la raíz web (`root` de Nginx)?", "opts": ["`vendor/`", "`public/`", "La raíz del proyecto", "`src/`"], "correct": 1, "exp": "Solo `public/` debe ser accesible; `src/` y `vendor/` no.", "ref": "Apartado de la teoría: §9.1."}, {"n": 55, "q": "Arrancas `gunicorn comandas.wsgi` sin opciones en un contenedor y Nginx da 502 (`Connection refused`). ¿Por qué?", "opts": ["Gunicorn escucha por defecto en el 8080 y Nginx apunta al 8000.", "Gunicorn necesita el `--workers` explícito; sin él no acepta conexiones.", "Gunicorn escucha por defecto en `127.0.0.1:8000`, solo dentro de su contenedor.", "Gunicorn solo habla WSGI y Nginx necesita `uwsgi_pass` para hablar con él."], "correct": 2, "exp": "Hay que usar `--bind 0.0.0.0:8000`.", "ref": "Apartado de la teoría: §10.2."}, {"n": 56, "q": "¿Cuántos *workers* de Gunicorn se recomiendan en una máquina de 2 núcleos?", "opts": ["2", "8", "4", "5"], "correct": 3, "exp": "La regla es `2 × núcleos + 1`.", "ref": "Apartado de la teoría: §10.2."}, {"n": 57, "q": "¿Por qué `python manage.py runserver` no se usa en producción?", "opts": ["Porque no sabe leer `settings.py` y solo usa valores por defecto internos.", "Porque necesita `DEBUG=0` y entonces no puede servir ninguna página.", "Porque solo escucha en IPv6 y Nginx necesita una dirección IPv4 válida.", "Es el servidor de desarrollo: un proceso, sin seguridad y con recarga de código."], "correct": 3, "exp": "Para producción, Gunicorn (u otro servidor WSGI).", "ref": "Apartado de la teoría: §10.2."}, {"n": 58, "q": "Con `DJANGO_DEBUG=1`, Gunicorn y sin Nginx sirviendo `/static/`, ¿qué da `/static/cocina/estilo.css`?", "opts": ["302: redirige a la carpeta de `collectstatic`.", "404: Django no sirve estáticos bajo Gunicorn.", "200: con `DEBUG` activo Django sirve los estáticos.", "500: falta el volumen compartido con Nginx."], "correct": 1, "exp": "Solo `runserver` sirve estáticos con DEBUG; bajo Gunicorn, nunca.", "ref": "Apartado de la teoría: §10.4."}, {"n": 59, "q": "¿Qué hace `python manage.py collectstatic`?", "opts": ["Borra los estáticos que no usa ninguna plantilla.", "Comprime los estáticos y los incrusta en el `wsgi.py`.", "Sube los estáticos a Nginx a través de su API interna.", "Reúne los estáticos de todas las apps en `STATIC_ROOT`."], "correct": 3, "exp": "Nginx los sirve después desde `STATIC_ROOT` mediante un volumen.", "ref": "Apartado de la teoría: §10.4."}, {"n": 60, "q": "Una petición llega con `Host: app.ejemplo.me`, que no está en `ALLOWED_HOSTS`. ¿Qué responde Django?", "opts": ["400", "404", "421", "403"], "correct": 0, "exp": "`Invalid HTTP_HOST header` → 400 Bad Request.", "ref": "Apartado de la teoría: §10.3."}, {"n": 61, "q": "En la práctica, con `proxy_pass http://django:8000;` sin cabeceras, Django da `Invalid HTTP_HOST header: 'django:8000'`. ¿Qué lo arregla?", "opts": ["`proxy_set_header X-Real-IP $remote_addr;`", "`proxy_set_header Host $host;`", "`proxy_set_header X-Forwarded-Proto $scheme;`", "`proxy_http_version 1.1;`"], "correct": 1, "exp": "Sin esa cabecera, Nginx envía el Host del `proxy_pass` (`django:8000`).", "ref": "Apartado de la teoría: Práctica 4.1, §10.3."}, {"n": 62, "q": "¿Para qué sirve `SECURE_PROXY_SSL_HEADER = (\"HTTP_X_FORWARDED_PROTO\", \"https\")`?", "opts": ["Para que Django sepa que la petición llegó por HTTPS al proxy.", "Para que Django rechace cualquier petición que llegue por HTTP.", "Para que Nginx añada la cabecera `X-Forwarded-Proto` por su cuenta.", "Para que Django cifre la conexión con Nginx usando TLS mutuo."], "correct": 0, "exp": "Sin ello, tras activar TLS en Nginx, Django cree que todo es HTTP (redirecciones infinitas, cookies Secure).", "ref": "Apartado de la teoría: §10.5."}, {"n": 63, "q": "¿Sustituye Django `REMOTE_ADDR` por el valor de `X-Forwarded-For` automáticamente?", "opts": ["Sí, siempre que `DEBUG` esté desactivado en `settings.py`.", "Sí, si `ALLOWED_HOSTS` contiene el nombre del proxy.", "No: debe hacerlo la aplicación (un *middleware*), y solo si viene del proxy.", "Sí, con `SECURE_PROXY_SSL_HEADER` también se toma la IP."], "correct": 2, "exp": "Es una decisión de desarrollo; tú te aseguras de que Nginx envíe la cabecera.", "ref": "Apartado de la teoría: §10.5."}, {"n": 64, "q": "¿En qué puerto escucha una aplicación en `mcr.microsoft.com/dotnet/aspnet:8.0`?", "opts": ["8080, por `ASPNETCORE_HTTP_PORTS`.", "5000, el puerto de `dotnet run`.", "443, porque Kestrel exige HTTPS.", "80, como en todas las versiones de .NET."], "correct": 0, "exp": "Desde .NET 8 el puerto por defecto de las imágenes es el 8080.", "ref": "Apartado de la teoría: §11.2."}, {"n": 65, "q": "En `appsettings.json` hay `{ \"Comandas\": { \"Local\": \"...\" } }`. ¿Qué variable de entorno lo sobrescribe?", "opts": ["`Comandas.Local`", "`Comandas__Local`", "`Comandas:Local`", "`COMANDAS_LOCAL`"], "correct": 1, "exp": "El `:` de la jerarquía se escribe como doble guion bajo en las variables de entorno.", "ref": "Apartado de la teoría: §11.3."}, {"n": 66, "q": "La imagen `aspnet:8.0` arranca como `root`. ¿Qué ofrece para no hacerlo?", "opts": ["La variable `ASPNETCORE_ROOTLESS=true`, que cambia de usuario.", "Nada: hay que crear un usuario con `useradd` en otra imagen.", "El usuario `www-data`, como las imágenes de PHP y Nginx.", "El usuario `app` (uid 1654): `user: app` en Compose."], "correct": 3, "exp": "La imagen trae el usuario `app` preparado.", "ref": "Apartado de la teoría: §11.2."}, {"n": 67, "q": "Con `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, ¿cuándo deja de ser seguro?", "opts": ["Si Kestrel se publica y otros pueden hablar con él directamente.", "Si el contenedor se ejecuta con el usuario `app` en lugar de root.", "Si la aplicación usa `appsettings.Production.json` con otro puerto.", "Si Nginx envía `X-Real-IP` además de `X-Forwarded-For` a la vez."], "correct": 0, "exp": "Acepta las cabeceras de cualquiera; solo es seguro si solo Nginx llega a Kestrel.", "ref": "Apartado de la teoría: §11.4."}, {"n": 68, "q": "¿Qué fichero de `dotnet publish` se ignora en Linux?", "opts": ["`Comandas.runtimeconfig.json`", "`appsettings.json`", "`web.config`", "`Comandas.dll`"], "correct": 2, "exp": "`web.config` es solo para IIS en Windows.", "ref": "Apartado de la teoría: §11.1."}, {"n": 69, "q": "Tabla de la práctica: ¿qué pila **solo** puede servir sus estáticos a través de Nginx?", "opts": ["Solo Java.", "Java y .NET.", "Las cuatro.", "PHP y Django."], "correct": 3, "exp": "FPM no sirve estáticos y Gunicorn tampoco; Tomcat y Kestrel sí pueden.", "ref": "Apartado de la teoría: §12.1."}, {"n": 70, "q": "¿En qué pila la IP real del cliente llega **sin** ajustar nada en el servidor de aplicaciones?", "opts": ["Kestrel", "PHP-FPM", "Tomcat", "Gunicorn"], "correct": 1, "exp": "FastCGI entrega `REMOTE_ADDR` directamente.", "ref": "Apartado de la teoría: §12.1."}, {"n": 71, "q": "En `/estado` de .NET aparece `[FALTA] Se ejecuta como root`. ¿Qué cambias?", "opts": ["`USER root` en un Dockerfile propio.", "`ASPNETCORE_HTTP_PORTS=80` en el entorno.", "`ASPNETCORE_ENVIRONMENT=Production`.", "`user: app` en el servicio de Compose."], "correct": 3, "exp": "La imagen trae el usuario `app`; basta con usarlo.", "ref": "Apartado de la teoría: §11.2."}, {"n": 72, "q": "PHP muestra `[FALTA] display_errors está activado`. ¿Qué haces sin tocar el artefacto?", "opts": ["Arrancar PHP-FPM con `--no-errors` en el `command` del servicio.", "Poner `fastcgi_intercept_errors on;` en el `location` de Nginx.", "Añadir `ini_set('display_errors', 0)` al `index.php` del artefacto.", "Construir una imagen que copie `php.ini-production` como `php.ini`."], "correct": 3, "exp": "La configuración va fuera: un `php.ini` de producción en la imagen.", "ref": "Apartado de la teoría: §9.3."}, {"n": 73, "q": "Django: tras poner `DJANGO_DEBUG=0`, todas las peticiones dan 400. ¿Qué falta?", "opts": ["Definir `DJANGO_SECRET_KEY`, porque sin DEBUG la de ejemplo da 400.", "Cambiar `--bind` a `0.0.0.0`, porque sin DEBUG solo escucha en local.", "Definir `DJANGO_ALLOWED_HOSTS` con el nombre por el que se accede.", "Ejecutar `collectstatic`, porque sin DEBUG no hay plantillas de error."], "correct": 2, "exp": "Con DEBUG desactivado y `ALLOWED_HOSTS` vacío, Django no acepta ningún Host.", "ref": "Apartado de la teoría: §10.3."}, {"n": 74, "q": "Java: `/estado` dice `[FALTA] Llega a través de Nginx: no hay cabecera X-Real-IP`. Accedes por `http://java.localhost/`. ¿Qué falta?", "opts": ["`proxy_set_header X-Real-IP $remote_addr;` en Nginx.", "Un `server_name java.localhost` en el `server` por defecto.", "La `RemoteIpValve` en el fichero de contexto de Tomcat.", "Publicar el puerto 8080 de Tomcat en el `compose.yaml`."], "correct": 0, "exp": "La aplicación comprueba que la cabecera llegue; la envía Nginx.", "ref": "Apartado de la teoría: Práctica 4.1, §8."}, {"n": 75, "q": "Un alumno publica `8080:8080` en Tomcat «para probar». ¿Qué regla de la práctica incumple y qué riesgo tiene?", "opts": ["Ninguna, porque Tomcat ya filtra por IP las peticiones que no vienen de Nginx.", "Solo Nginx publica puertos: Tomcat quedaría accesible sin pasar por el proxy.", "La de no tocar el artefacto, porque Tomcat reescribe el WAR al publicarlo.", "La de usar `ROOT.war`, porque con el puerto publicado la ruta pasa a ser `/8080`."], "correct": 1, "exp": "Sin pasar por Nginx se saltan TLS, cabeceras y controles; además, cabeceras falsificables.", "ref": "Apartado de la teoría: §7.5."}, {"n": 76, "q": "Comparas las cuatro pilas. ¿Cuál es la **trampa estrella** de cada una según el bloque?", "opts": ["Java: `SCRIPT_FILENAME` · PHP: `ForwardedHeaders` · Django: `javax`/`jakarta` · .NET: `ALLOWED_HOSTS`.", "Java: `javax`/`jakarta` · PHP: `SCRIPT_FILENAME` · Django: `--bind` y `ALLOWED_HOSTS` · .NET: `ForwardedHeaders`.", "Java: `ForwardedHeaders` · PHP: `javax`/`jakarta` · Django: `SCRIPT_FILENAME` · .NET: `--bind`.", "Java: `--bind` · PHP: `ALLOWED_HOSTS` · Django: `SCRIPT_FILENAME` · .NET: `javax`/`jakarta`."], "correct": 1, "exp": "Última fila de la tabla de las cuatro pilas.", "ref": "Apartado de la teoría: §12.1."}, {"n": 77, "q": "En el log de Nginx: `connect() failed (111: Connection refused) while connecting to upstream, upstream: \"http://172.18.0.4:8000/\"`. El contenedor de Django está *Up*. ¿Primera sospecha?", "opts": ["El `server_name` de Nginx no coincide con `ALLOWED_HOSTS` de Django.", "Gunicorn escucha en `127.0.0.1` en lugar de `0.0.0.0`.", "Falta `collectstatic` y Gunicorn no acepta conexiones hasta que termine.", "Django está en modo DEBUG y rechaza las conexiones del proxy."], "correct": 1, "exp": "El proceso está vivo pero no escucha en la interfaz por la que llega Nginx.", "ref": "Apartado de la teoría: §10.2, §12.2."}, {"n": 78, "q": "Tras montar `ROOT.xml` con `<Environment>`, `/estado` de Java sigue en `[FALTA]` y el log no menciona el descriptor. El volumen es `./java/ROOT.xml:/usr/local/tomcat/conf/ROOT.xml`. ¿Qué pasa?", "opts": ["Falta reiniciar Nginx para que Tomcat vuelva a desplegar la aplicación.", "Tomcat no puede leer ficheros montados en modo solo lectura en `conf/`.", "El fichero debe llamarse `context.xml` para que Tomcat lo aplique.", "Está en `conf/` y no en `conf/Catalina/localhost/`, así que Tomcat no lo lee."], "correct": 3, "exp": "La ruta correcta es `conf/<Engine>/<Host>/<contexto>.xml`.", "ref": "Apartado de la teoría: §6.1."}, {"n": 79, "q": "PHP: el CSS da 200 pero `curl -sI` muestra `Server: nginx`. ¿Es correcto?", "opts": ["No: debería mostrar `Server: php-fpm` porque el CSS es de la app.", "No: indica que `try_files` no llega a pasar la petición a FPM.", "Sí: los estáticos los sirve Nginx; FPM solo ejecuta `.php`.", "Sí, pero solo porque falta `fastcgi_pass` en ese `location`."], "correct": 2, "exp": "Es lo esperado: `try_files $uri` lo encuentra y lo sirve Nginx.", "ref": "Apartado de la teoría: §9.4."}, {"n": 80, "q": "En `/estado` de .NET: `IP cliente: ::ffff:172.18.0.3`. ¿Qué significa el prefijo `::ffff:`?", "opts": ["Es una IPv4 escrita como IPv6: Kestrel escucha en `[::]`.", "Que la petición ha llegado cifrada a través de un túnel IPv6.", "Que el cliente está en otra red de Docker distinta de la de Nginx.", "Que `ForwardedHeaders` está activo y ha reescrito la dirección."], "correct": 0, "exp": "Kestrel escucha en `http://[::]:8080` y muestra las IPv4 mapeadas en IPv6. La IP es la de Nginx.", "ref": "Apartado de la teoría: §11.4."}];
+
+const LETTERS = ["A", "B", "C", "D"];
+
+let quiz = [];
+let currentIndex = 0;
+let answers = [];
+let score = 0;
+
+const startScreen = document.getElementById("start-screen");
+const quizScreen = document.getElementById("quiz-screen");
+const resultsScreen = document.getElementById("results-screen");
+
+const progressLabel = document.getElementById("progress-label");
+const scoreLabel = document.getElementById("score-label");
+const progressFill = document.getElementById("progress-fill");
+const questionText = document.getElementById("question-text");
+const optionsList = document.getElementById("options-list");
+const nextBtn = document.getElementById("next-btn");
+const explanationBox = document.getElementById("explanation");
+
+const scoreNumber = document.getElementById("score-number");
+const scorePercent = document.getElementById("score-percent");
+const reviewList = document.getElementById("review-list");
+
+document.getElementById("start-btn").addEventListener("click", startQuiz);
+document.getElementById("restart-btn").addEventListener("click", startQuiz);
+nextBtn.addEventListener("click", goNext);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderInline(str) {
+  const escaped = escapeHtml(str);
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function renderExplanation(item) {
+  if (!item.exp) return "";
+  const paras = item.exp.split("\n\n").map(p =>
+    `<p>${renderInline(p)}</p>`);
+  if (item.ref) paras.push(`<p class="ref">${renderInline(item.ref)}</p>`);
+  return paras.join("");
+}
+
+function buildQuiz() {
+  const picked = shuffle(ALL_QUESTIONS).slice(0, 20);
+  return picked.map(q => {
+    const order = shuffle([0, 1, 2, 3]);
+    const opts = order.map(i => q.opts[i]);
+    const correct = order.indexOf(q.correct);
+    return { n: q.n, q: q.q, opts: opts, correct: correct, exp: q.exp, ref: q.ref };
+  });
+}
+
+function switchScreen(screen) {
+  [startScreen, quizScreen, resultsScreen].forEach(s => s.classList.remove("active"));
+  screen.classList.add("active");
+}
+
+function startQuiz() {
+  quiz = buildQuiz();
+  currentIndex = 0;
+  answers = new Array(quiz.length).fill(null);
+  score = 0;
+  switchScreen(quizScreen);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = quiz[currentIndex];
+  progressLabel.textContent = `Pregunta ${currentIndex + 1}/${quiz.length}`;
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  progressFill.style.width = `${(currentIndex / quiz.length) * 100}%`;
+  questionText.innerHTML = renderInline(item.q);
+
+  optionsList.innerHTML = "";
+  item.opts.forEach((optText, idx) => {
+    const li = document.createElement("li");
+    li.className = "option";
+    li.innerHTML = `<span class="letter">${LETTERS[idx]}</span><span>${renderInline(optText)}</span>`;
+    li.addEventListener("click", () => selectOption(idx));
+    optionsList.appendChild(li);
+  });
+
+  explanationBox.innerHTML = "";
+  nextBtn.disabled = true;
+  nextBtn.textContent = currentIndex === quiz.length - 1 ? "Finalizar" : "Siguiente";
+}
+
+function selectOption(idx) {
+  if (answers[currentIndex] !== null) return;
+
+  const item = quiz[currentIndex];
+  answers[currentIndex] = idx;
+  if (idx === item.correct) score++;
+
+  const optionEls = optionsList.querySelectorAll(".option");
+  optionEls.forEach((el, i) => {
+    el.classList.add("disabled");
+    if (i === item.correct) el.classList.add("correct");
+    else if (i === idx) el.classList.add("incorrect");
+  });
+
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  explanationBox.innerHTML = renderExplanation(item);
+  nextBtn.disabled = false;
+}
+
+function goNext() {
+  if (currentIndex < quiz.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    progressFill.style.width = "100%";
+    showResults();
+  }
+}
+
+function showResults() {
+  switchScreen(resultsScreen);
+  scoreNumber.textContent = `${score}/${quiz.length}`;
+  scorePercent.textContent = `${Math.round((score / quiz.length) * 100)}% de aciertos`;
+
+  reviewList.innerHTML = "";
+  quiz.forEach((item, i) => {
+    const userIdx = answers[i];
+    const isOk = userIdx === item.correct;
+    const div = document.createElement("div");
+    div.className = "review-item";
+    div.innerHTML = `
+      <div class="review-q">
+        <span class="review-badge ${isOk ? "ok" : "ko"}">${isOk ? "Correcta" : "Incorrecta"}</span>
+        ${i + 1}. ${renderInline(item.q)}
+      </div>
+      <div class="review-line">Tu respuesta: <span class="${isOk ? "val-ok" : "val-ko"}">${LETTERS[userIdx]}) ${renderInline(item.opts[userIdx])}</span></div>
+      ${isOk ? "" : `<div class="review-line">Respuesta correcta: <span class="val-ok">${LETTERS[item.correct]}) ${renderInline(item.opts[item.correct])}</span></div>`}
+      <div class="explanation">${renderExplanation(item)}</div>
+    `;
+    reviewList.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>

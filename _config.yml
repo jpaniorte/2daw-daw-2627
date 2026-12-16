@@ -20,6 +20,9 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - "**/README.md"
+  # UD4: código fuente de los artefactos «Comandas» y soluciones de las prácticas
+  - UD4/comandas
+  - "**/solucion"
   # pptx nunca se publica.
   - "**/pptx"
   # de pdf/ solo se excluyen explícitamente los que NO son la teoría
@@ -176,17 +179,28 @@ nav:
         title: "UD4 · Implantación de aplicaciones en servidores Web"
         blocks:
           - id: u4b1
-            title: "4.1 Servidor de aplicaciones"
-            subs:
-              - id: u4b1s1
-                title: "4.1.1 Instalación, configuración y despliegue en servidores de aplicaciones"
-              - id: u4b1s2
-                title: "4.1.2 Aplicaciones con base de datos e integración con el proxy"
+            title: "4.1 Del artefacto al servidor de aplicaciones"
+            pages:
+              - { title: "Teoría", url: "/servidores-aplicaciones/semana-1/teoria/" }
+              - { title: "Prácticas", url: "/servidores-aplicaciones/semana-1/practicas/" }
+              - { title: "Prácticas (zip)", url: "/UD4/4.1%20Del%20artefacto%20al%20servidor%20de%20aplicaciones/4_1_handson.zip" }
+              - { title: "Test", url: "/servidores-aplicaciones/semana-1/test/" }
+              - { title: "Simulacro", url: "/UD4/4.1%20Del%20artefacto%20al%20servidor%20de%20aplicaciones/4_1_simulacro.html", external: true }
           - id: u4b2
-            title: "4.2 Transferencia de archivos y servicios de red"
-            subs:
-              - id: u4b2s1
-                title: "4.2.1 FTP, SFTP, SSH y DNS"
+            title: "4.2 Aplicaciones con base de datos detrás del proxy"
+            pages:
+              - { title: "Teoría", url: "/servidores-aplicaciones/semana-2/teoria/" }
+              - { title: "Prácticas", url: "/servidores-aplicaciones/semana-2/practicas/" }
+              - { title: "Prácticas (zip)", url: "/UD4/4.2%20Aplicaciones%20con%20base%20de%20datos%20detr%C3%A1s%20del%20proxy/4_2_handson.zip" }
+              - { title: "Test", url: "/servidores-aplicaciones/semana-2/test/" }
+              - { title: "Simulacro", url: "/UD4/4.2%20Aplicaciones%20con%20base%20de%20datos%20detr%C3%A1s%20del%20proxy/4_2_simulacro.html", external: true }
+          - id: u4b3
+            title: "4.3 SSH, FTP, DNS y LDAP"
+            pages:
+              - { title: "Teoría", url: "/servidores-aplicaciones/semana-3/teoria/" }
+              - { title: "Prácticas", url: "/servidores-aplicaciones/semana-3/practicas/" }
+              - { title: "Test", url: "/servidores-aplicaciones/semana-3/test/" }
+              - { title: "Simulacro", url: "/UD4/4.3%20SSH%2C%20FTP%2C%20DNS%20y%20LDAP/4_3_simulacro.html", external: true }
       - id: u5
         title: "UD5 · DevOps, CI/CD y GitHub Actions"
         blocks:

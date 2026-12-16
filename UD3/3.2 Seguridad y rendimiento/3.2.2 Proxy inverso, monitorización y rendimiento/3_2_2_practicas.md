@@ -470,7 +470,7 @@ Repite cada medida **dos veces** y quédate con la segunda (la primera calienta)
 
 ## Al terminar
 
-**No borres nada:** en el bloque 4.1.2 la aplicación llevará una base de datos y este Nginx seguirá delante. Puedes dejar los contenedores en marcha.
+**No borres nada:** en el bloque 4.2 la aplicación llevará una base de datos y este Nginx seguirá delante. Puedes dejar los contenedores en marcha.
 
 Revisa que tu documento tiene:
 

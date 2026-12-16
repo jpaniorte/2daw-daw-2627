@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulacro de test — servidores de aplicaciones, bloque 4.2: aplicaciones con base de datos detrás del proxy</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e2e4e9;
+    --brand: #2563eb;
+    --brand-dark: #1d4ed8;
+    --good: #16a34a;
+    --good-bg: #dcfce7;
+    --bad: #dc2626;
+    --bad-bg: #fee2e2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .app {
+    width: 100%;
+    max-width: 720px;
+  }
+  header.top {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  header.top h1 {
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+  }
+  header.top p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  #start-screen p { color: var(--muted); line-height: 1.5; }
+  .btn {
+    display: inline-block;
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:disabled { background: #b9c3d6; cursor: not-allowed; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--brand);
+    border: 1px solid var(--brand);
+  }
+  .btn.secondary:hover { background: #eff4ff; }
+  .btn-row { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .progress-wrap {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--brand);
+    transition: width 0.2s ease;
+  }
+  .question-text {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0 0 20px;
+    line-height: 1.4;
+  }
+  .options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 0.98rem;
+    line-height: 1.4;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .option:hover:not(.disabled) { border-color: var(--brand); }
+  .option.disabled { cursor: default; }
+  .option .letter {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .option.correct { border-color: var(--good); background: var(--good-bg); }
+  .option.correct .letter { background: var(--good); color: #fff; }
+  .option.incorrect { border-color: var(--bad); background: var(--bad-bg); }
+  .option.incorrect .letter { background: var(--bad); color: #fff; }
+  code {
+    background: #eef0f4;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.9em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .option.correct code, .option.incorrect code { background: rgba(255,255,255,0.6); }
+
+  .footer-row {
+    margin-top: 22px;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  #results-screen .score-box {
+    text-align: center;
+    padding: 20px 0 8px;
+  }
+  #results-screen .score-number {
+    font-size: 2.6rem;
+    font-weight: 800;
+  }
+  #results-screen .score-label {
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .review-item {
+    border-top: 1px solid var(--border);
+    padding: 16px 0;
+  }
+  .review-item:first-of-type { border-top: none; margin-top: 8px; }
+  .review-q {
+    font-weight: 600;
+    margin-bottom: 8px;
+    font-size: 0.98rem;
+  }
+  .review-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .review-badge.ok { background: var(--good-bg); color: var(--good); }
+  .review-badge.ko { background: var(--bad-bg); color: var(--bad); }
+  .review-line { font-size: 0.9rem; color: var(--muted); margin: 2px 0; }
+  .review-line .val-ok { color: var(--good); font-weight: 600; }
+  .review-line .val-ko { color: var(--bad); font-weight: 600; }
+  .explanation {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--brand);
+    background: #eff4ff;
+    border-radius: 6px;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  .explanation:empty { display: none; }
+  .explanation p { margin: 0 0 8px; }
+  .explanation p:last-child { margin-bottom: 0; }
+  .explanation .ref { color: var(--muted); font-size: 0.85rem; }
+  .review-item .explanation { margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Simulacro de test — servidores de aplicaciones, bloque 4.2: aplicaciones con base de datos detrás del proxy</h1>
+    <p>20 preguntas al azar del banco de 80 · Despliegue de Aplicaciones Web (0614)</p>
+  </header>
+
+  <div class="card">
+
+    <div id="start-screen" class="screen active">
+      <p>Se elegirán <strong>20 preguntas al azar</strong> de las 80 disponibles, en orden aleatorio. Tras responder cada una verás si has acertado, y al final tendrás tu nota junto con un repaso completo.</p>
+      <div class="btn-row">
+        <button class="btn" id="start-btn">Empezar simulacro</button>
+      </div>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+      <div class="progress-wrap">
+        <span id="progress-label">Pregunta 1/20</span>
+        <span id="score-label">Aciertos: 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      <p class="question-text" id="question-text"></p>
+      <ul class="options" id="options-list"></ul>
+      <div class="explanation" id="explanation"></div>
+      <div class="footer-row">
+        <button class="btn" id="next-btn" disabled>Siguiente</button>
+      </div>
+    </div>
+
+    <div id="results-screen" class="screen">
+      <div class="score-box">
+        <div class="score-number" id="score-number">0/20</div>
+        <div class="score-label" id="score-percent">0%</div>
+      </div>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn" id="restart-btn">Repetir con otras 20 preguntas</button>
+      </div>
+      <div id="review-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const ALL_QUESTIONS = [{"n": 1, "q": "En la pila de tres capas del bloque, ¿qué piezas publican puertos?", "opts": ["Nginx y la aplicación, para poder probarla aparte.", "Solo Nginx (80 y 443).", "Nginx y la base de datos, para poder administrarla.", "Las tres, cada una en su red y con su puerto."], "correct": 1, "exp": "La aplicación solo la ve Nginx y la BD solo la ve la aplicación.", "ref": "Apartado de la teoría: §2."}, {"n": 2, "q": "Con `MARIADB_DATABASE=comandas` y `MARIADB_USER=comandas`, ¿qué crea la imagen?", "opts": ["Una base por cada usuario que aparezca en las variables.", "Solo la base: el usuario hay que crearlo con un script SQL.", "Un usuario `comandas` con todos los privilegios de `root`.", "La base y un usuario con permisos solo sobre ella."], "correct": 3, "exp": "La aplicación usa ese usuario, nunca root.", "ref": "Apartado de la teoría: §3.1."}, {"n": 3, "q": "Cambias `initdb/01-esquema.sql` y haces `docker compose restart db`. ¿Qué pasa?", "opts": ["Se ejecuta el script cambiado y se añaden las filas que falten.", "MariaDB no arranca porque el script ya no coincide con los datos.", "Se ejecutan todos los scripts otra vez, en orden alfabético.", "Nada: los scripts solo se ejecutan con la carpeta de datos vacía."], "correct": 3, "exp": "Para repetirlos hay que borrar el volumen (y con él, los datos).", "ref": "Apartado de la teoría: §3.2."}, {"n": 4, "q": "¿En qué orden se ejecutan los ficheros de `/docker-entrypoint-initdb.d/`?", "opts": ["Por tamaño, de menor a mayor.", "Por fecha de modificación.", "Alfabético.", "Primero `.sh`, luego `.sql`."], "correct": 2, "exp": "`.sql`, `.sql.gz` y `.sh`, en orden alfabético, la primera vez.", "ref": "Apartado de la teoría: §3.2."}, {"n": 5, "q": "En `mariadb:11.4`, `docker compose exec db mysqldump ...` da `executable file not found`. ¿Por qué?", "opts": ["`mysqldump` necesita la opción `-T` en `docker compose exec`.", "`mysqldump` solo existe si se publica el puerto 3306 al host.", "En MariaDB 11 los clientes son `mariadb` y `mariadb-dump`.", "La imagen trae `mysqldump` solo si se define `MYSQL_DUMP=1`."], "correct": 2, "exp": "Los nombres antiguos ya no existen en la imagen.", "ref": "Apartado de la teoría: §3.2."}, {"n": 6, "q": "Sin volumen en `/var/lib/mysql`, ¿qué acción **pierde** los datos?", "opts": ["`docker compose stop` y `start`.", "Reiniciar solo el contenedor de Nginx.", "`docker compose restart db`.", "`docker compose down` seguido de `up`."], "correct": 3, "exp": "`down` borra el contenedor; sin volumen, los datos estaban dentro.", "ref": "Apartado de la teoría: §3.3."}, {"n": 7, "q": "Con volumen con nombre `datos:/var/lib/mysql`, ¿qué comando borra los datos?", "opts": ["`docker compose down -v`", "`docker compose up --build`", "`docker compose restart`", "`docker compose down`"], "correct": 0, "exp": "`-v` borra los volúmenes: útil en desarrollo, catastrófico en producción.", "ref": "Apartado de la teoría: §3.3."}, {"n": 8, "q": "Te equivocas y publicas el 3306 en la VM. ¿Qué barrera adicional hay en Azure?", "opts": ["MariaDB rechaza por defecto las conexiones que no vienen de Docker.", "Ninguna: Azure publica todos los puertos de las VM a Internet.", "El NSG solo deja pasar 22, 80 y 443.", "Azure cifra automáticamente cualquier puerto publicado con TLS."], "correct": 2, "exp": "Aun así, no hay que publicarlo.", "ref": "Apartado de la teoría: §2."}, {"n": 9, "q": "¿Cuál es la variable equivalente a `MARIADB_ROOT_PASSWORD` en la imagen `postgres:17`?", "opts": ["`PGSQL_ROOT_PASSWORD`", "`POSTGRES_PASSWORD`", "`PG_ADMIN_PASSWORD`", "`POSTGRES_ROOT_PASSWORD`"], "correct": 1, "exp": "PostgreSQL usa `POSTGRES_PASSWORD`, `POSTGRES_DB` y `POSTGRES_USER`.", "ref": "Apartado de la teoría: §3.1."}, {"n": 10, "q": "¿En qué carpeta guarda MariaDB sus datos dentro del contenedor?", "opts": ["`/var/lib/mariadb`", "`/etc/mysql/data`", "`/docker-entrypoint-initdb.d`", "`/var/lib/mysql`"], "correct": 3, "exp": "Es la carpeta que debe ir en un volumen.", "ref": "Apartado de la teoría: §3.3."}, {"n": 11, "q": "¿Qué fichero **sí** se sube al repositorio?", "opts": ["Ninguno: las variables van escritas en el `compose.yaml`.", "Los dos, pero `.env` comprimido y con contraseña.", "`.env`, porque Compose lo necesita para poder arrancar.", "`.env.example`, con las variables pero sin valores reales."], "correct": 3, "exp": "`.env` va en `.gitignore`; `.env.example` documenta qué variables hacen falta.", "ref": "Apartado de la teoría: §4."}, {"n": 12, "q": "Subiste por error una contraseña a GitHub y la borras en el siguiente *commit*. ¿Es suficiente?", "opts": ["No: sigue en el historial; hay que cambiarla.", "Sí, si el repositorio es privado y nadie lo ha clonado.", "No, hay que borrar el repositorio y crearlo de nuevo.", "Sí, porque GitHub borra los secretos que detecta solo."], "correct": 0, "exp": "Un secreto subido se cambia, no se borra.", "ref": "Apartado de la teoría: §4."}, {"n": 13, "q": "¿Qué comando muestra el `compose.yaml` con las variables de `.env` ya sustituidas?", "opts": ["`docker compose show`", "`docker compose ps -a`", "`docker compose env`", "`docker compose config`"], "correct": 3, "exp": "Útil para comprobar qué valores quedan.", "ref": "Apartado de la teoría: §4."}, {"n": 14, "q": "¿Cuál de estos sitios es **adecuado** para un secreto según el bloque?", "opts": ["El propio artefacto, cifrado con una clave fija.", "Un comentario en el `Dockerfile` de la imagen.", "Un gestor de secretos como Azure Key Vault.", "El `compose.yaml` del repositorio, si es privado."], "correct": 2, "exp": "Lo profesional: Docker secrets, gestores de secretos, secretos de GitHub Actions.", "ref": "Apartado de la teoría: §4."}, {"n": 15, "q": "Cambias `DB_PASSWORD` en `.env`, haces `up -d` y la aplicación da `Access denied for user 'comandas'`. ¿Por qué?", "opts": ["Compose no vuelve a leer el `.env` hasta que se borran las imágenes de la pila.", "MariaDB exige reiniciar el contenedor dos veces para aplicar las variables.", "Las `MARIADB_*` solo se aplican al crear la base: el usuario conserva la contraseña vieja.", "La contraseña nueva tiene caracteres que `.env` no admite sin comillas dobles."], "correct": 2, "exp": "O `ALTER USER`, o (en desarrollo) borrar el volumen.", "ref": "Apartado de la teoría: §12."}, {"n": 16, "q": "En la copia de seguridad se usa `sh -c 'mariadb-dump -u root -p\"$MARIADB_ROOT_PASSWORD\" ...'` con comillas simples. ¿Para qué?", "opts": ["Para que la contraseña viaje cifrada entre el host y el contenedor.", "Porque `mariadb-dump` no acepta contraseñas entre comillas dobles.", "Para que la variable se expanda dentro del contenedor, no en tu terminal.", "Para que el volcado salga comprimido con `gzip` automáticamente."], "correct": 2, "exp": "`$MARIADB_ROOT_PASSWORD` es variable del servicio `db`; así no aparece en el historial.", "ref": "Apartado de la teoría: §11.1."}, {"n": 17, "q": "¿Por qué no basta con un repositorio **privado** para guardar el `.env` con las contraseñas?", "opts": ["Porque GitHub no permite ficheros que empiecen por punto en repositorios privados.", "El secreto queda en el historial y en cada copia o clonado del repositorio.", "Porque Compose solo lee `.env` si el fichero no está bajo control de versiones.", "Porque los repositorios privados se vuelven públicos al cabo de un año sin uso."], "correct": 1, "exp": "Los secretos no van ni en el artefacto ni en el repositorio.", "ref": "Apartado de la teoría: §4."}, {"n": 18, "q": "¿Qué es un ***pool* de conexiones**?", "opts": ["Conexiones abiertas que se prestan a cada petición.", "Un conjunto de usuarios de BD, uno por cada petición.", "Una réplica de la base de datos para repartir lecturas.", "Un fichero con las cadenas de conexión de cada entorno."], "correct": 0, "exp": "Abrir una conexión es caro (TCP, autenticación); el pool las reutiliza.", "ref": "Apartado de la teoría: §5.1."}, {"n": 19, "q": "En Tomcat, ¿dónde va el *driver* JDBC de MariaDB?", "opts": ["En `lib/` de Tomcat, porque lo usa el *pool* del servidor.", "En `webapps/`, para que Tomcat lo despliegue como una app más.", "En `conf/Catalina/localhost/`, junto al fichero de contexto.", "En `WEB-INF/lib/` del WAR, como cualquier dependencia de la app."], "correct": 0, "exp": "Quien abre las conexiones es el pool del servidor, no la aplicación.", "ref": "Apartado de la teoría: §5.1."}, {"n": 20, "q": "En `<Resource ... url=\"jdbc:mariadb://db:3306/comandas\">`, ¿qué es `db`?", "opts": ["El nombre de la base de datos que crea `MARIADB_DATABASE`.", "El nombre del servicio en Compose, resuelto por el DNS de Docker.", "El usuario con el que Tomcat se conecta a la base de datos.", "Un alias que hay que añadir a mano en el `/etc/hosts` del host."], "correct": 1, "exp": "Docker resuelve los nombres de servicio dentro de la red.", "ref": "Apartado de la teoría: §5.1."}, {"n": 21, "q": "`type=\"javax.sql.DataSource\"` en Tomcat 10.1, ¿es un error?", "opts": ["Sí, salvo que la app se copie en `webapps-javaee/`.", "No, pero solo funciona con el *driver* de MySQL.", "No: `javax.sql` es Java SE y no cambió de nombre.", "Sí: en Tomcat 10 debe ser `jakarta.sql.DataSource`."], "correct": 2, "exp": "Solo cambiaron los paquetes de Java EE (`javax.servlet`…).", "ref": "Apartado de la teoría: §5.1."}, {"n": 22, "q": "En `<Resource>`, ¿qué controla `maxWaitMillis`?", "opts": ["Cada cuánto se renuevan las conexiones abiertas.", "Cuánto espera una petición si el *pool* está agotado.", "Cuánto dura como máximo una consulta SQL en la BD.", "Cuánto tarda Tomcat en reintentar si la BD cae."], "correct": 1, "exp": "Pasado ese tiempo, la petición falla.", "ref": "Apartado de la teoría: §5.1."}, {"n": 23, "q": "La app Java dice `[FALTA] Base de datos: SQLException: No suitable driver`. ¿Qué falta?", "opts": ["La extensión `pdo_mysql` en la imagen de Tomcat que se usa.", "El paquete `mysqlclient` en el `requirements.txt` del proyecto.", "El `<Resource name=\"jdbc/comandas\">` en el fichero de contexto.", "La variable `ConnectionStrings__Comandas` en el entorno."], "correct": 2, "exp": "Mientras no exista el recurso JNDI la conexión no tiene *driver*; con el recurso, si falta el jar, sale `ClassNotFoundException`.", "ref": "Apartado de la teoría: §5.1, práctica 4.2."}, {"n": 24, "q": "PHP dice `could not find driver`. ¿Qué haces?", "opts": ["Copiar el `.jar` de MariaDB a `/usr/local/lib/php`.", "Añadir `extension=mysql` al `fastcgi_params` de Nginx.", "Poner `DB_DRIVER=mysql` en el `environment` del servicio.", "Imagen propia con `docker-php-ext-install pdo_mysql`."], "correct": 3, "exp": "La imagen trae PDO y `pdo_sqlite`, pero no `pdo_mysql`.", "ref": "Apartado de la teoría: §5.2."}, {"n": 25, "q": "¿Tiene PHP-FPM un *pool* de conexiones a la BD como Tomcat?", "opts": ["Sí: el *pool* de FPM comparte una conexión entre todos sus procesos.", "No, porque PHP solo puede conectar con SQLite, no con MariaDB.", "Sí, configurado con `pm.max_children` en `www.conf` de la imagen.", "No: cada petición abre su conexión (salvo `PDO::ATTR_PERSISTENT`)."], "correct": 3, "exp": "El *pool* de FPM es de procesos, no de conexiones.", "ref": "Apartado de la teoría: §5.2."}, {"n": 26, "q": "Construyes la imagen de Django v2 y `pip install` falla con `pkg-config: not found`. ¿Por qué?", "opts": ["`mysqlclient` se compila y faltan `pkg-config`, `default-libmysqlclient-dev` y `build-essential`.", "`python:3.12-slim` no permite instalar paquetes con `pip` sin un entorno virtual creado.", "Falta la variable `DB_HOST` en la construcción y `mysqlclient` no puede conectarse a la BD.", "El `requirements.txt` pide una versión de Django que no existe para Python 3.12."], "correct": 0, "exp": "Falla al construir la imagen, no al desplegar.", "ref": "Apartado de la teoría: §5.3."}, {"n": 27, "q": "En Django, ¿qué hace `CONN_MAX_AGE: 60`?", "opts": ["Cierra la sesión del usuario a los 60 s.", "Espera 60 s a la BD antes de dar error.", "Borra las migraciones con más de 60 días.", "Reutiliza la conexión a la BD durante 60 s."], "correct": 3, "exp": "Es la forma de Django de no abrir una conexión por petición.", "ref": "Apartado de la teoría: §5.3."}, {"n": 28, "q": "En .NET, ¿cómo das la cadena de conexión sin tocar el artefacto?", "opts": ["Con un `<Resource>` en `web.config`, igual que en Tomcat.", "Editando `appsettings.json` dentro de la carpeta publicada.", "Con `DB_HOST`, `DB_USER` y `DB_PASSWORD`, como en PHP.", "Con la variable `ConnectionStrings__Comandas`."], "correct": 3, "exp": "La variable sobrescribe la clave de `appsettings.json`.", "ref": "Apartado de la teoría: §5.4."}, {"n": 29, "q": "¿Dónde va el *driver* de MariaDB en la pila .NET?", "opts": ["En un volumen montado en `/app/drivers`.", "Dentro del artefacto, como una dependencia más.", "En `/usr/lib` de la imagen `aspnet:8.0`.", "En el contenedor de la base de datos."], "correct": 1, "exp": "MySqlConnector o Pomelo van en la publicación; no hay que instalar nada en el servidor.", "ref": "Apartado de la teoría: §5.4."}, {"n": 30, "q": "¿En qué pila el *driver* de la BD lo pones **tú en el servidor**, fuera del artefacto?", "opts": [".NET (en la imagen `aspnet`).", "Java (en `lib/` de Tomcat).", "Django (en `settings.py`).", "Ninguna: siempre va dentro."], "correct": 1, "exp": "En PHP es una extensión de la imagen; en Django, `mysqlclient` en la imagen; en .NET, dentro del artefacto.", "ref": "Apartado de la teoría: §5.5."}, {"n": 31, "q": "¿Qué es una **migración**?", "opts": ["Un script versionado que lleva el esquema de una versión a la siguiente.", "Mover la base de datos de un servidor a otro sin parar la aplicación.", "Pasar una aplicación de `javax` a `jakarta` con el conversor de Tomcat.", "Copiar los datos de producción a pruebas para poder depurar errores."], "correct": 0, "exp": "Por ejemplo, el `ALTER TABLE` que añade una columna en la v3.", "ref": "Apartado de la teoría: §6."}, {"n": 32, "q": "¿Cómo sabe la herramienta de migraciones qué migraciones ya aplicó?", "opts": ["Compara el esquema con el del repositorio.", "Por una variable de entorno del servicio.", "Por la fecha de los ficheros de `initdb/`.", "Lo apunta en una tabla de la propia BD."], "correct": 3, "exp": "`django_migrations`, `flyway_schema_history`…", "ref": "Apartado de la teoría: §6."}, {"n": 33, "q": "¿Qué diferencia hay entre `initdb/` y las migraciones?", "opts": ["No hay diferencia: Django lee `initdb/` al hacer `migrate`.", "`initdb/` sirve la primera vez; las migraciones, siempre.", "`initdb/` se ejecuta en cada arranque; las migraciones, una vez.", "`initdb/` es para MySQL y las migraciones solo para MariaDB."], "correct": 1, "exp": "Los scripts de arranque solo corren con la carpeta de datos vacía.", "ref": "Apartado de la teoría: §6, §3.2."}, {"n": 34, "q": "¿Por qué hacer copia de seguridad **antes** de migrar?", "opts": ["Porque Django exige un volcado reciente para poder ejecutar `migrate`.", "Porque la herramienta de migraciones borra la base antes de aplicar cambios.", "Porque deshacer una migración no siempre es posible.", "Porque MariaDB bloquea las copias mientras haya migraciones pendientes."], "correct": 2, "exp": "Si borraste una columna, esos datos ya no existen; el *rollback* necesita los datos anteriores.", "ref": "Apartado de la teoría: §6, §11.3."}, {"n": 35, "q": "¿Qué comando aplica las migraciones en Django?", "opts": ["`python manage.py migrate`", "`python manage.py collectstatic`", "`python manage.py makemigrations --apply`", "`gunicorn comandas.wsgi --migrate`"], "correct": 0, "exp": "`makemigrations` las genera (desarrollo); `migrate` las aplica.", "ref": "Apartado de la teoría: §6."}, {"n": 36, "q": "Por defecto, ¿dónde guarda Tomcat las sesiones?", "opts": ["En memoria (y al parar ordenadamente, en `work/`).", "En cookies cifradas que lleva el propio navegador.", "En la base de datos, en una tabla `tomcat_sessions`.", "En `/tmp` del host, fuera del contenedor de Docker."], "correct": 0, "exp": "Con Docker, `work/` está dentro del contenedor: al recrearlo se pierden.", "ref": "Apartado de la teoría: §7.1."}, {"n": 37, "q": "¿Qué combinación hace que las sesiones de Tomcat sobrevivan a `down` + `up`?", "opts": ["`RemoteIpValve` con `internalProxies` apuntando a la base de datos.", "`<session-timeout>` a `-1` en el `web.xml` de la aplicación.", "`PersistentManager` con `FileStore` y un volumen en su carpeta.", "`restart: unless-stopped` en el servicio de Tomcat en Compose."], "correct": 2, "exp": "El `FileStore` escribe un fichero por sesión; el volumen lo conserva.", "ref": "Apartado de la teoría: §7.2."}, {"n": 38, "q": "¿En qué pila las sesiones sobreviven a un reinicio **sin hacer nada**?", "opts": ["Django: las guarda en la tabla `django_session`.", "PHP: las guarda en `/tmp`, que es un volumen.", ".NET: las cookies no dependen de nada del servidor.", "Java: Tomcat las vuelca siempre a la base de datos."], "correct": 0, "exp": "Django usa la BD por defecto; PHP necesita volumen; .NET necesita persistir las claves.", "ref": "Apartado de la teoría: §7.3."}, {"n": 39, "q": "Tras recrear el contenedor de .NET, todas las cookies de sesión dejan de valer. ¿Por qué?", "opts": ["Las claves de *Data Protection* estaban dentro del contenedor.", "Las cookies se firman con la IP del contenedor, que cambia al recrearlo.", "Kestrel cambia de puerto en cada arranque y las cookies lo incluyen.", "`ASPNETCORE_ENVIRONMENT` vuelve a `Development` tras cada recreación."], "correct": 0, "exp": "Hay que persistir esas claves en un volumen.", "ref": "Apartado de la teoría: §7.3."}, {"n": 40, "q": "En la práctica, el volumen para las claves de .NET falla por permisos. ¿Qué hace falta?", "opts": ["Guardar las claves en la base de datos con `initdb/`.", "Crear la carpeta en la imagen con dueño `app` antes de montarla.", "Montar el volumen en modo solo lectura (`:ro`).", "Ejecutar el contenedor como `root` para que pueda escribir."], "correct": 1, "exp": "Un volumen con nombre nuevo hereda el dueño de la carpeta de la imagen; si no existe, es de root y `app` no puede escribir.", "ref": "Apartado de la teoría: Práctica 4.2, §7.3."}, {"n": 41, "q": "Con dos instancias de la app detrás de Nginx, ¿cuál es la «solución de verdad» para las sesiones?", "opts": ["Aumentar `session-timeout` para que no caduquen.", "Una sola instancia con más *workers* o hilos.", "Sesiones compartidas en un mismo almacén (BD, Redis).", "Sesiones pegajosas con `ip_hash` en el `upstream`."], "correct": 2, "exp": "Las pegajosas son el parche: si cae el servidor, sus usuarios pierden la sesión.", "ref": "Apartado de la teoría: §7.4."}, {"n": 42, "q": "¿Qué inconveniente tienen las sesiones pegajosas (`ip_hash`)?", "opts": ["Si cae ese servidor, sus usuarios pierden la sesión.", "Obligan a que todas las instancias compartan base de datos.", "Nginx no puede usarlas junto con TLS en el mismo `server`.", "Duplican cada sesión en todas las instancias a la vez."], "correct": 0, "exp": "Además, el reparto puede ser desigual.", "ref": "Apartado de la teoría: §7.4."}, {"n": 43, "q": "Nginx está solo en `frontal`, la BD solo en `interna` y la app en las dos. Desde Nginx, `getent hosts db`. ¿Qué pasa?", "opts": ["Resuelve solo si la BD publica el 3306.", "No resuelve: Nginx no ve la base de datos.", "Resuelve, porque Docker comparte el DNS entre redes.", "Resuelve, pero el puerto 3306 está cerrado."], "correct": 1, "exp": "La aplicación es el único puente entre las dos redes.", "ref": "Apartado de la teoría: §8.1."}, {"n": 44, "q": "¿Qué hace `internal: true` en una red de Compose?", "opts": ["Oculta los contenedores de la red a `docker ps`.", "Impide que sus contenedores salgan a Internet.", "Cifra el tráfico entre los contenedores de la red.", "Impide que otros proyectos de Compose usen la red."], "correct": 1, "exp": "Una base de datos no necesita descargar nada.", "ref": "Apartado de la teoría: §8.1."}, {"n": 45, "q": "¿Qué espera `depends_on: [db]` sin condición?", "opts": ["A que el contenedor de `db` arranque, no a que esté listo.", "A que terminen los scripts de `initdb/`.", "A que `db` acepte conexiones en el 3306.", "A que el `healthcheck` de `db` pase una vez."], "correct": 0, "exp": "Por eso se usa `condition: service_healthy`.", "ref": "Apartado de la teoría: §8.2."}, {"n": 46, "q": "¿Qué `healthcheck` trae preparado la imagen `mariadb`?", "opts": ["`curl -fs http://localhost:3306/`", "`healthcheck.sh --connect --innodb_initialized`", "`mysqladmin status --silent`", "`mariadb-admin ping --wait=30`"], "correct": 1, "exp": "Viene en la imagen.", "ref": "Apartado de la teoría: §8.2."}, {"n": 47, "q": "El `healthcheck` de .NET con `curl` deja el servicio en `unhealthy` aunque la app funciona. ¿Por qué?", "opts": ["`/health` solo responde por HTTPS en .NET 8.", "Kestrel no responde a peticiones desde `localhost`.", "La imagen `aspnet:8.0` no trae `curl`.", "`curl` necesita ejecutarse como `root` en esa imagen."], "correct": 2, "exp": "Instálalo en la imagen propia o usa otra comprobación.", "ref": "Apartado de la teoría: §8.2."}, {"n": 48, "q": "El `healthcheck` de Django usa `python -c \"...urlopen('http://localhost:8000/health/')\"` y da 400. ¿Qué falta?", "opts": ["Publicar el puerto 8000 del servicio Django.", "Ejecutar `collectstatic` antes del `healthcheck`.", "Que `localhost` esté en `DJANGO_ALLOWED_HOSTS`.", "Instalar `curl` en la imagen `python:slim`."], "correct": 2, "exp": "Desde dentro se llama con `Host: localhost`.", "ref": "Apartado de la teoría: Práctica 4.2, §8.2."}, {"n": 49, "q": "¿Cómo se comprueba la salud de PHP-FPM según el bloque?", "opts": ["Con `healthcheck.sh --connect`, que también entiende FastCGI.", "Con `php -m`, que falla si FPM no está atendiendo peticiones.", "A través de Nginx, o con `ping.path` y un cliente FastCGI.", "Con `curl http://localhost:9000/health` en el propio contenedor."], "correct": 2, "exp": "FPM no habla HTTP.", "ref": "Apartado de la teoría: §8.2."}, {"n": 50, "q": "Para consultar la BD desde tu máquina sin publicar el 3306, ¿qué usas?", "opts": ["`docker compose exec db mariadb -u comandas -p comandas`", "`curl http://db:3306/` desde el navegador del host", "`docker compose port db 3306` y conectar a ese puerto", "`mariadb -h localhost -P 3306 -u comandas -p`"], "correct": 0, "exp": "Se entra al contenedor; no hace falta publicar nada.", "ref": "Apartado de la teoría: §8.1."}, {"n": 51, "q": "El proyecto está en la carpeta `4.2`. ¿Cómo se llama la red `frontal` que crea Compose?", "opts": ["`42_frontal`", "`frontal`", "`4.2_frontal`", "`4-2_frontal`"], "correct": 0, "exp": "El nombre del proyecto es el de la carpeta sin caracteres no válidos (el punto desaparece).", "ref": "Apartado de la teoría: Práctica 4.2."}, {"n": 52, "q": "En el Compose del bloque, ¿por qué el servicio `app` está en `frontal` **y** en `interna`?", "opts": ["Porque Docker exige que cada servicio esté al menos en dos redes.", "Para repartir la carga entre dos interfaces de red del contenedor.", "Porque `internal: true` necesita un servicio con salida a Internet.", "Es el único puente: Nginx le habla por una y él a la BD por la otra."], "correct": 3, "exp": "Nginx en `frontal`, BD en `interna`.", "ref": "Apartado de la teoría: §8.1."}, {"n": 53, "q": "En el Compose del bloque, `healthcheck` de la app tiene `start_period: 30s`. ¿Para qué?", "opts": ["Para retrasar 30 segundos el arranque de la base de datos.", "Para que Nginx espere 30 segundos antes de reenviar peticiones.", "Para que los fallos mientras Tomcat arranca no cuenten como reintentos.", "Para que Compose reinicie la app si no responde en 30 segundos."], "correct": 2, "exp": "Tomcat tarda en desplegar; durante ese periodo de gracia los fallos no lo marcan como *unhealthy*.", "ref": "Apartado de la teoría: §8."}, {"n": 54, "q": "¿Qué devuelve `docker compose ps` cuando el `healthcheck` de un servicio pasa?", "opts": ["`Running (ready)`", "`Up ... (healthy)`", "`Up ... (started)`", "`Healthy (200)`"], "correct": 1, "exp": "Así se ve en la columna STATUS.", "ref": "Apartado de la teoría: §10.1."}, {"n": 55, "q": "En la VM, sin `RemoteIpValve` / `SECURE_PROXY_SSL_HEADER` / `ForwardedHeaders`, ¿qué puede pasar al activar HTTPS?", "opts": ["Que Nginx rechace el certificado por no coincidir con la app.", "Que el navegador muestre un aviso de contenido mixto y nada más.", "Que la base de datos deje de aceptar conexiones cifradas.", "Un bucle de redirecciones: la app cree que llega por HTTP."], "correct": 3, "exp": "La app genera enlaces `http://` y Nginx los redirige a `https://`.", "ref": "Apartado de la teoría: §9."}, {"n": 56, "q": "Para publicar `app.<alumno>.me`, ¿qué tres cosas hacen falta en la VM?", "opts": ["Abrir el 8080 en el NSG, un `server` de Nginx y el `healthcheck`.", "Publicar el 3306, un CNAME y reiniciar el contenedor de la app.", "Un registro MX, un certificado de Tomcat y un volumen para la BD.", "Registro DNS, certificado que incluya el nombre y un `server` de Nginx."], "correct": 3, "exp": "DNS + certificado + `server` con TLS.", "ref": "Apartado de la teoría: §9."}, {"n": 57, "q": "¿Qué tipo de comprobación es el `/health` de Comandas v2?", "opts": ["*Startup*: solo responde mientras la aplicación arranca.", "De rendimiento: devuelve el tiempo medio de respuesta.", "*Readiness*: 200 si conecta con la BD, 503 si no.", "*Liveness*: 200 si el proceso responde, aunque no haya BD."], "correct": 2, "exp": "Es la que usa el `healthcheck` del servicio.", "ref": "Apartado de la teoría: §10.1."}, {"n": 58, "q": "Paras la BD y pides `/health` a las cuatro pilas. ¿Qué esperas?", "opts": ["200 en las cuatro.", "504 en Java y 503 en el resto.", "503 en las cuatro.", "502 en las cuatro."], "correct": 2, "exp": "La app sigue viva pero no está lista: 503.", "ref": "Apartado de la teoría: §10.1, práctica 4.2."}, {"n": 59, "q": "Paras el servicio Java y pides `http://java.localhost/`. ¿Qué devuelve Nginx?", "opts": ["502", "404", "503", "500"], "correct": 0, "exp": "Nginx no puede conectar con el upstream.", "ref": "Apartado de la teoría: §12."}, {"n": 60, "q": "Nginx devuelve 504. ¿Qué es más probable?", "opts": ["La aplicación no tiene el *driver* de la base de datos.", "La app tarda demasiado (consulta lenta o *pool* agotado).", "La aplicación está parada o escuchando en otro puerto.", "El `server_name` no coincide con el nombre pedido."], "correct": 1, "exp": "504 es *Gateway Timeout*.", "ref": "Apartado de la teoría: §12."}, {"n": 61, "q": "Con `ab`, el CSS da ~2500 peticiones/s y la página con BD ~620. ¿Qué conclusión saca el bloque?", "opts": ["Que `ab` no es fiable con páginas dinámicas y hay que usar otra herramienta.", "Que Nginx sirva o cachee los estáticos, y usar *pool* de conexiones.", "Que la base de datos está mal configurada y hay que cambiar de motor.", "Que hay que publicar el puerto de la app para evitar el salto por Nginx."], "correct": 1, "exp": "Lo dinámico ejecuta código y consulta la BD: es mucho más caro.", "ref": "Apartado de la teoría: §10.2."}, {"n": 62, "q": "¿Qué variable de Nginx apunta en el log cuánto tardó el backend?", "opts": ["`$upstream_response_time`", "`$body_bytes_sent`", "`$connection_time`", "`$request_length`"], "correct": 0, "exp": "`$request_time` es el total; `$upstream_response_time`, el del backend.", "ref": "Apartado de la teoría: §10.2."}, {"n": 63, "q": "¿Para qué sirve `--single-transaction` en `mariadb-dump`?", "opts": ["Comprime el volcado en un único fichero.", "Copia coherente sin bloquear las tablas (InnoDB).", "Restaura la copia en una sola transacción.", "Copia solo la última transacción hecha."], "correct": 1, "exp": "No para la aplicación mientras se copia.", "ref": "Apartado de la teoría: §11.1."}, {"n": 64, "q": "¿Por qué se usa `-T` en `docker compose exec -T db ... > copia.sql`?", "opts": ["Quita la terminal interactiva; con ella la redirección falla.", "Para que el comando espere a que termine la transacción.", "Para ejecutar el volcado con el usuario `root` del contenedor.", "Para que el volcado incluya los *triggers* de las tablas."], "correct": 0, "exp": "Sin `-T`, la pseudoterminal mezcla caracteres en la redirección.", "ref": "Apartado de la teoría: §11.1."}, {"n": 65, "q": "¿Cuál es una ventaja del volcado (`mariadb-dump`) frente a copiar el volumen?", "opts": ["No hay que parar la base de datos.", "Conserva los índices ya construidos.", "Ocupa menos que la carpeta de datos.", "Es más rápido con bases muy grandes."], "correct": 0, "exp": "La copia del volumen exige parar la BD; el volcado no.", "ref": "Apartado de la teoría: §11.2."}, {"n": 66, "q": "Según el bloque, ¿cuándo una copia de seguridad **no es una copia**?", "opts": ["Cuando ocupa más que la base de datos original.", "Cuando nunca se ha probado a restaurarla.", "Cuando se hace con la aplicación en marcha.", "Cuando se guarda en la misma VM que la BD."], "correct": 1, "exp": "Hay que probar la restauración.", "ref": "Apartado de la teoría: §11.3."}, {"n": 67, "q": "¿Cuál es el equivalente de `mariadb-dump` en PostgreSQL?", "opts": ["`pgsql-dump`", "`psql --export`", "`postgres --dump`", "`pg_dump`"], "correct": 3, "exp": "Y `psql` o `pg_restore` para restaurar.", "ref": "Apartado de la teoría: §11.1."}, {"n": 68, "q": "La app arranca antes que la BD y se queda con un error de conexión hasta que la reinicias. ¿Qué falta en el Compose?", "opts": ["`internal: true` en la red frontal para que Nginx no arranque antes.", "`links: [db]`, que obliga a Docker a esperar al puerto 3306 abierto.", "`restart: no` en el servicio de la base de datos para que no se reinicie.", "`depends_on` con `condition: service_healthy` y un `healthcheck` en `db`."], "correct": 3, "exp": "`depends_on` a secas solo espera a que el contenedor arranque.", "ref": "Apartado de la teoría: §8.2, §12."}, {"n": 69, "q": "Django v2: `/estado` dice `[FALTA] Tablas de Django: no existen`. ¿Qué haces?", "opts": ["Copiar el esquema de Django a `initdb/` y reiniciar la base de datos.", "Poner `DJANGO_DEBUG=1`, que crea las tablas que falten al vuelo.", "Ejecutar `python manage.py migrate` antes de arrancar Gunicorn.", "Añadir `CONN_MAX_AGE` para que Django cree las tablas al conectar."], "correct": 2, "exp": "Las tablas de Django las crean sus migraciones.", "ref": "Apartado de la teoría: §6, §8.3."}, {"n": 70, "q": ".NET: `[FALTA] Base de datos: ... la cadena de conexión ConnectionStrings:Comandas está vacía`. ¿Qué pones?", "opts": ["`ConnectionStrings__Comandas: \"Server=db;...;Password=${DB_PASSWORD}\"`", "Un `<Resource name=\"jdbc/comandas\">` en el `appsettings.json`", "`DB_HOST: db` y `DB_PASSWORD: ${DB_PASSWORD}` en el `environment`", "`ConnectionStrings:Comandas: \"Server=db;...\"` en el `environment`"], "correct": 0, "exp": "Doble guion bajo en la variable de entorno.", "ref": "Apartado de la teoría: §5.4."}, {"n": 71, "q": "Haces `docker compose down` y `up`. Los platos siguen, pero las sesiones de Java vuelven a `visitas = 1`. ¿Qué falta?", "opts": ["`ip_hash` en el `upstream` de Nginx hacia Tomcat.", "Un volumen en `/var/lib/mysql` para la base de datos.", "`PersistentManager` con volumen para las sesiones de Tomcat.", "`maxIdleBackup` en el `<Resource>` del *pool* de conexiones."], "correct": 2, "exp": "Los datos están en volumen; las sesiones, en memoria.", "ref": "Apartado de la teoría: §7.2."}, {"n": 72, "q": "La app dice `Unknown host 'mariadb'`. El servicio de la BD se llama `db`. ¿Qué cambias?", "opts": ["Publicar el 3306 para que la app pueda encontrar el servidor.", "Poner `internal: false` en la red interna de la base de datos.", "Añadir `mariadb` al `/etc/hosts` del host con la IP de Docker.", "La URL o `DB_HOST` para que use `db`, el nombre del servicio."], "correct": 3, "exp": "Docker resuelve el nombre del servicio, no el de la imagen.", "ref": "Apartado de la teoría: §12."}, {"n": 73, "q": "Un compañero mete el `.jar` del *driver* dentro del WAR (`WEB-INF/lib/`) y el `<Resource>` sigue fallando. ¿Por qué?", "opts": ["Porque los WAR no pueden contener `.jar` de terceros desde Tomcat 10.", "El *pool* de Tomcat carga el *driver* desde `lib/` del servidor, no desde la app.", "Porque el *driver* de MariaDB solo funciona en `webapps-javaee/`.", "Porque `WEB-INF/lib/` solo admite bibliotecas firmadas por Apache."], "correct": 1, "exp": "Además, la regla es no tocar el artefacto.", "ref": "Apartado de la teoría: §5.1."}, {"n": 74, "q": "Tras `docker compose down -v` y `up`, ¿qué ocurre con los scripts de `initdb/`?", "opts": ["No se ejecutan: ya se ejecutaron la primera vez.", "Se ejecutan de nuevo: la carpeta de datos está vacía.", "Fallan, porque las tablas ya existen en el volumen.", "Se ejecutan solo los que hayan cambiado desde entonces."], "correct": 1, "exp": "`-v` borra el volumen; la BD se inicializa como la primera vez.", "ref": "Apartado de la teoría: §3.2, §3.3."}, {"n": 75, "q": "PHP: tras `down` + `up`, el contador de visitas vuelve a 1. Las sesiones estaban en `/tmp`. ¿Solución?", "opts": ["`clear_env = no` en el *pool* de PHP-FPM.", "Volumen en la carpeta de `session.save_path`.", "`session.save_handler = memory` en `php.ini`.", "`pm.max_children` mayor en el `www.conf`."], "correct": 1, "exp": "O Redis; lo importante es que no estén dentro del contenedor.", "ref": "Apartado de la teoría: §7.3."}, {"n": 76, "q": "Restauras un volcado y `SELECT COUNT(*) FROM platos` pasa de 0 a 4. ¿Qué comando lo hizo?", "opts": ["`docker compose exec -T db sh -c 'mariadb -u root -p\"$MARIADB_ROOT_PASSWORD\" comandas' < copia.sql`", "`docker compose exec db mariadb-restore --all-databases --file=copia.sql`", "`docker compose exec -T db sh -c 'mariadb-dump -u root -p\"$MARIADB_ROOT_PASSWORD\" comandas' < copia.sql`", "`docker compose cp copia.sql db:/docker-entrypoint-initdb.d/ && docker compose restart db`"], "correct": 0, "exp": "Se restaura con el cliente `mariadb`; `initdb` solo actúa con la carpeta vacía.", "ref": "Apartado de la teoría: §11.1."}, {"n": 77, "q": "`docker compose ps` muestra `app ... Up 3 minutes (unhealthy)`, y Nginx tiene `depends_on: app: {condition: service_healthy}`. ¿Qué le pasa a Nginx al hacer `up`?", "opts": ["Arranca y devuelve 503 a todo hasta que la app sane.", "Arranca igualmente y reparte las peticiones a la app.", "Compose reinicia la app hasta que pase a *healthy*.", "No arranca: Compose espera a que `app` esté *healthy*."], "correct": 3, "exp": "Con la condición, Nginx depende de que pase el `healthcheck`.", "ref": "Apartado de la teoría: §8.2."}, {"n": 78, "q": "Java v2, todo en verde. Paras la BD durante 10 s y la vuelves a arrancar. ¿Qué esperas de `/health`?", "opts": ["503 para siempre, hasta reiniciar Tomcat.", "200 siempre, porque mide solo si Tomcat responde.", "502 mientras está parada y 503 después.", "503 mientras está parada y 200 después."], "correct": 3, "exp": "Es de *readiness* y el *pool* abre conexiones nuevas cuando la BD vuelve.", "ref": "Apartado de la teoría: §10.1."}, {"n": 79, "q": "En la práctica, ¿por qué la BD de 4.2 **no** necesita salir a Internet y se pone en una red `internal`?", "opts": ["Porque MariaDB no funciona si tiene acceso a Internet desde el contenedor.", "Porque así Docker le asigna una IP fija en lugar de una dinámica.", "Porque las redes internas son más rápidas que las redes normales.", "Porque no descarga nada: limitarla reduce lo que puede hacer un atacante."], "correct": 3, "exp": "Principio de mínimo privilegio aplicado a la red.", "ref": "Apartado de la teoría: §8.1."}, {"n": 80, "q": "Has cambiado la configuración de Nginx y el contenedor sigue mostrando la versión anterior del fichero montado aunque haces `up -d`. ¿Qué pruebas primero?", "opts": ["Borrar la imagen `nginx:1.30` y descargarla de nuevo desde Docker Hub.", "Publicar el puerto 443, porque Nginx no recarga sin HTTPS activado.", "`docker compose up -d --force-recreate nginx` (o recargar Nginx).", "`docker compose down -v`, para que se borren las cachés de configuración."], "correct": 2, "exp": "Si el fichero montado se ha sustituido (no editado), el contenedor puede seguir viendo el antiguo hasta recrearlo; `-v` borraría los datos.", "ref": "Apartado de la teoría: Práctica 4.2."}];
+
+const LETTERS = ["A", "B", "C", "D"];
+
+let quiz = [];
+let currentIndex = 0;
+let answers = [];
+let score = 0;
+
+const startScreen = document.getElementById("start-screen");
+const quizScreen = document.getElementById("quiz-screen");
+const resultsScreen = document.getElementById("results-screen");
+
+const progressLabel = document.getElementById("progress-label");
+const scoreLabel = document.getElementById("score-label");
+const progressFill = document.getElementById("progress-fill");
+const questionText = document.getElementById("question-text");
+const optionsList = document.getElementById("options-list");
+const nextBtn = document.getElementById("next-btn");
+const explanationBox = document.getElementById("explanation");
+
+const scoreNumber = document.getElementById("score-number");
+const scorePercent = document.getElementById("score-percent");
+const reviewList = document.getElementById("review-list");
+
+document.getElementById("start-btn").addEventListener("click", startQuiz);
+document.getElementById("restart-btn").addEventListener("click", startQuiz);
+nextBtn.addEventListener("click", goNext);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function renderInline(str) {
+  const escaped = escapeHtml(str);
+  return escaped
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+}
+
+function renderExplanation(item) {
+  if (!item.exp) return "";
+  const paras = item.exp.split("\n\n").map(p =>
+    `<p>${renderInline(p)}</p>`);
+  if (item.ref) paras.push(`<p class="ref">${renderInline(item.ref)}</p>`);
+  return paras.join("");
+}
+
+function buildQuiz() {
+  const picked = shuffle(ALL_QUESTIONS).slice(0, 20);
+  return picked.map(q => {
+    const order = shuffle([0, 1, 2, 3]);
+    const opts = order.map(i => q.opts[i]);
+    const correct = order.indexOf(q.correct);
+    return { n: q.n, q: q.q, opts: opts, correct: correct, exp: q.exp, ref: q.ref };
+  });
+}
+
+function switchScreen(screen) {
+  [startScreen, quizScreen, resultsScreen].forEach(s => s.classList.remove("active"));
+  screen.classList.add("active");
+}
+
+function startQuiz() {
+  quiz = buildQuiz();
+  currentIndex = 0;
+  answers = new Array(quiz.length).fill(null);
+  score = 0;
+  switchScreen(quizScreen);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = quiz[currentIndex];
+  progressLabel.textContent = `Pregunta ${currentIndex + 1}/${quiz.length}`;
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  progressFill.style.width = `${(currentIndex / quiz.length) * 100}%`;
+  questionText.innerHTML = renderInline(item.q);
+
+  optionsList.innerHTML = "";
+  item.opts.forEach((optText, idx) => {
+    const li = document.createElement("li");
+    li.className = "option";
+    li.innerHTML = `<span class="letter">${LETTERS[idx]}</span><span>${renderInline(optText)}</span>`;
+    li.addEventListener("click", () => selectOption(idx));
+    optionsList.appendChild(li);
+  });
+
+  explanationBox.innerHTML = "";
+  nextBtn.disabled = true;
+  nextBtn.textContent = currentIndex === quiz.length - 1 ? "Finalizar" : "Siguiente";
+}
+
+function selectOption(idx) {
+  if (answers[currentIndex] !== null) return;
+
+  const item = quiz[currentIndex];
+  answers[currentIndex] = idx;
+  if (idx === item.correct) score++;
+
+  const optionEls = optionsList.querySelectorAll(".option");
+  optionEls.forEach((el, i) => {
+    el.classList.add("disabled");
+    if (i === item.correct) el.classList.add("correct");
+    else if (i === idx) el.classList.add("incorrect");
+  });
+
+  scoreLabel.textContent = `Aciertos: ${score}`;
+  explanationBox.innerHTML = renderExplanation(item);
+  nextBtn.disabled = false;
+}
+
+function goNext() {
+  if (currentIndex < quiz.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    progressFill.style.width = "100%";
+    showResults();
+  }
+}
+
+function showResults() {
+  switchScreen(resultsScreen);
+  scoreNumber.textContent = `${score}/${quiz.length}`;
+  scorePercent.textContent = `${Math.round((score / quiz.length) * 100)}% de aciertos`;
+
+  reviewList.innerHTML = "";
+  quiz.forEach((item, i) => {
+    const userIdx = answers[i];
+    const isOk = userIdx === item.correct;
+    const div = document.createElement("div");
+    div.className = "review-item";
+    div.innerHTML = `
+      <div class="review-q">
+        <span class="review-badge ${isOk ? "ok" : "ko"}">${isOk ? "Correcta" : "Incorrecta"}</span>
+        ${i + 1}. ${renderInline(item.q)}
+      </div>
+      <div class="review-line">Tu respuesta: <span class="${isOk ? "val-ok" : "val-ko"}">${LETTERS[userIdx]}) ${renderInline(item.opts[userIdx])}</span></div>
+      ${isOk ? "" : `<div class="review-line">Respuesta correcta: <span class="val-ok">${LETTERS[item.correct]}) ${renderInline(item.opts[item.correct])}</span></div>`}
+      <div class="explanation">${renderExplanation(item)}</div>
+    `;
+    reviewList.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>

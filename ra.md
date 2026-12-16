@@ -28,9 +28,9 @@ Semanas numeradas según el calendario de `index.md`.
 | 11     | **3.1.2** Hosts virtuales y redirecciones                           | Un servidor, muchas webs; enviar al cliente a otra URL             | Dos subdominios reales y redirecciones 301/302            |
 | 12     | **3.2.1** HTTPS y control de acceso                                 | Cifrar la comunicación y decidir quién entra                       | Let's Encrypt, PositiveSSL, HTTPS obligatorio y `/admin`  |
 | 13     | **3.2.2** Proxy inverso, monitorización y rendimiento               | El servidor web como puerta de entrada de otras aplicaciones       | Nginx delante de dos backends, logs y prueba de carga     |
-| 14     | **4.1.1** Servidores de aplicaciones                                | Ejecutar aplicaciones Java con Tomcat de forma segura              | Tomcat, despliegue de WAR, Manager y *realms*             |
-| 15     | **4.1.2** Aplicaciones con base de datos e integración con el proxy | Aplicación + base de datos + Nginx delante                         | Pila completa con Docker Compose en la VM                 |
-| 16     | **4.2.1** FTP, SFTP, SSH, DNS y LDAP                                | Transferir ficheros, administrar en remoto, nombres y usuarios centralizados | Claves SSH, vsftpd, DNS del dominio propio y LDAP |
+| 14     | **4.1** Del artefacto al servidor de aplicaciones                   | Hacer funcionar un artefacto ajeno (Java, PHP, Django, .NET) sin tocarlo | Tomcat y otra pila en Docker, detrás de Nginx        |
+| 15     | **4.2** Aplicaciones con base de datos detrás del proxy             | El artefacto pide una base de datos: aplicación + BD + Nginx       | Pila completa con Docker Compose en la VM                 |
+| 16     | **4.3** SSH, FTP, DNS y LDAP                                      | Transferir ficheros, administrar en remoto, nombres y usuarios centralizados | Claves SSH, vsftpd, DNS del dominio propio y LDAP |
 | 17     | **5.1.1** Fundamentos de DevOps y primer workflow                   | Automatizar lo que hacíamos a mano                                 | Primer workflow de GitHub Actions                         |
 | 18     | **5.1.2** Artefactos, imágenes Docker y tests en el pipeline        | Construir y publicar solo lo que pasa los tests                    | Pipeline que prueba, construye y publica una imagen       |
 | 19     | **5.2.1** Despliegue por SSH, documentación y proyecto integrador   | El pipeline despliega solo en el servidor y publica la documentación | Despliegue automático en la VM de Azure y documentación |
@@ -62,8 +62,8 @@ Una **misma aplicación** que se va completando semana a semana y que termina si
 | 3.1.1 – 3.1.2 | Una web estática (HTML/CSS) en **`http://<alumno>.me`**, servida por Nginx, en un contenedor, en la VM de Azure, y un segundo sitio en `tienda.<alumno>.me` |
 | 3.2.1 | La misma web, ahora solo por **HTTPS con certificado real** y con una zona `/admin` protegida |
 | 3.2.2 | Nginx delante de un backend (puede reutilizarse httpbin o la app de la práctica 2.2) |
-| 4.1.1 – 4.1.2 | Una aplicación Java en Tomcat con base de datos, detrás de Nginx |
-| 4.2.1 | Se administra y se actualiza en remoto por SSH/SFTP; `/admin` valida contra LDAP |
+| 4.1 – 4.2 | La aplicación «Comandas» (WAR en Tomcat y otra pila: PHP, Django o .NET) en su servidor de aplicaciones, con base de datos y detrás de Nginx |
+| 4.3 | Se administra y se actualiza en remoto por SSH/SFTP; el dominio se revisa con DNS y `/admin` valida contra LDAP |
 | 5.1.1 – 5.2.1 | Todo lo anterior se construye, se prueba y se despliega automáticamente en la VM |
 
 Ventaja: el alumnado entiende cada pieza como parte de un todo, y en el proyecto integrador no empieza de cero.
@@ -81,9 +81,9 @@ La analogía empieza en las presentaciones de la UD2 y continúa en las siguient
 | 3.1.2 | **Una cocina, varias marcas** (hosts virtuales) y el cartel de «nos hemos mudado» (301) |
 | 3.2.1 | **Hablar en clave** con el camarero (TLS); el certificado es la **licencia colgada en la pared** que expide el ayuntamiento (CA); el **portero** con la lista de invitados (control de acceso) |
 | 3.2.2 | **La barra pasa comandas a la cocina** (proxy inverso), el **jefe de sala** las reparte (balanceo), el **libro de reclamaciones** (logs) y los **platos preparados de antemano** (caché) |
-| 4.1.1 | **Contratar a los cocineros** (Tomcat) y entregarles la **receta empaquetada** (WAR) |
-| 4.1.2 | **La despensa** (base de datos) y el pasillo entre cocina y despensa |
-| 4.2.1 | El **sumiller** (FTP/SFTP), la **llave de la puerta trasera** (SSH), la **guía de restaurantes** (DNS) y el **registro de empleados de la cadena** (LDAP: una sola ficha sirve en todos los locales) |
+| 4.1 | La **receta empaquetada** (el artefacto) llega del obrador y hay que **contratar al cocinero que sabe prepararla** (servidor de aplicaciones): cada cocina —Java, PHP, Python, .NET— tiene el suyo |
+| 4.2 | **La despensa** (base de datos) y el pasillo entre cocina y despensa |
+| 4.3 | El **sumiller** (FTP/SFTP), la **llave de la puerta trasera** (SSH), la **guía de restaurantes** (DNS) y el **registro de empleados de la cadena** (LDAP: una sola ficha sirve en todos los locales) |
 | 5.1.1 | Una **cadena de restaurantes** donde cada receta nueva pasa un control de calidad automático (CI) |
 | 5.1.2 | **Lotes envasados y etiquetados** (artefactos) que solo salen si superan la cata (tests) |
 | 5.2.1 | **Abrir un local nuevo de forma automática** y el **manual de la franquicia** (documentación); el proyecto integrador es inaugurar tu propio restaurante |
@@ -190,7 +190,7 @@ DNS en Namecheap: <alumno>.me, www, tienda… → IP de la VM
 **Contenidos de teoría**
 
 1. **Repositorio remoto** y cuenta de GitHub. **Aquí se aprovecha para pedir el GitHub Student Developer Pack**, que da acceso a Azure y Namecheap en UD3.
-2. **Autenticación con GitHub:** tokens de acceso personal y claves SSH (se retoma en 4.2.1).
+2. **Autenticación con GitHub:** tokens de acceso personal y claves SSH (se retoma en 4.3).
 3. **`git clone`, `git remote`, `git fetch`, `git pull` y `git push`** (primera subida con *upstream* y push rechazado).
 4. **Ramas remotas:** nomenclatura (`origin/main`), crear, subir y sincronizar.
 5. **Fork** y cómo mantenerlo actualizado (`upstream`); diferencia entre copiar y hacer fork.
@@ -252,7 +252,7 @@ DNS en Namecheap: <alumno>.me, www, tienda… → IP de la VM
 2. **`docker-compose.yml`:** YAML en 30 segundos, estructura mínima, `image` frente a `build`, `ports`, `environment` y ficheros `.env`.
 3. **Volúmenes** y *bind mount* para desarrollo.
 4. **Redes:** la red por defecto de Compose y la comunicación entre servicios por nombre.
-5. **`depends_on`** y el problema de «arrancado pero no listo» (se resuelve con `healthcheck` en 4.1.2).
+5. **`depends_on`** y el problema de «arrancado pero no listo» (se resuelve con `healthcheck` en 4.2).
 6. **Ciclo de vida:** `up`/`down`, `stop`/`start`/`restart`, `ps`, `logs` y `exec`.
 7. **Ejemplo completo app + base de datos**, buenas prácticas y para qué sirve en un despliegue real.
 
@@ -271,7 +271,7 @@ DNS en Namecheap: <alumno>.me, www, tienda… → IP de la VM
 **Contenidos de teoría**
 
 1. **Redes y modelos de comunicación:** OSI y TCP/IP.
-2. **Cliente-servidor, URL y DNS:** anatomía de una URL y resolución de nombres básica (se amplía en 4.2.1).
+2. **Cliente-servidor, URL y DNS:** anatomía de una URL y resolución de nombres básica (se amplía en 4.3).
 3. **El protocolo HTTP:** métodos, códigos de estado (incluidos 301/302/304/401/502/504) y cabeceras (`Host`, `User-Agent`, `Accept-Encoding`, `WWW-Authenticate`…).
 4. **HTTP no tiene estado:** cookies y sesiones; robo de sesión.
 5. **Arquitecturas en capas:** 1, 2, 3 y N capas.
@@ -410,7 +410,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
    - **Restricción por IP:** `Require ip` en Apache; `allow` y `deny` en Nginx.
    - Combinar ambos: por ejemplo, la IP del centro sin contraseña y el resto con ella.
    - Por qué la autenticación básica solo es aceptable sobre HTTPS.
-   - Avance: en 4.2.1 la misma zona se validará contra un directorio LDAP.
+   - Avance: en 4.3 la misma zona se validará contra un directorio LDAP.
 7. **Cabeceras de seguridad (introducción):** `X-Content-Type-Options`, `X-Frame-Options` y nociones de `Content-Security-Policy`.
 
 **Práctica (1 h):** obtener con certbot un certificado de Let's Encrypt para `<alumno>.me` y `www`; generar la CSR y activar el PositiveSSL para `tienda.<alumno>.me` (la validación DCV puede tardar: se lanza al principio y se instala al final o como tarea); HTTPS obligatorio con redirección desde HTTP; proteger `/admin` con usuario y contraseña; y comprobar con `curl -v` y `openssl s_client` la cadena, el emisor y los códigos 301, 401 y 200.
@@ -455,76 +455,63 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 
 ## 7. Unidad 4 · Servidores de aplicaciones y servicios de red
 
-### 4.1.1 Instalación, configuración y despliegue en servidores de aplicaciones
+> **Enfoque de 4.1 y 4.2: partir del artefacto.** El equipo de desarrollo entrega un artefacto y una hoja de requisitos (`REQUISITOS.md`); el alumnado levanta el servidor de aplicaciones en Docker con lo que el artefacto necesita, le da la configuración **sin tocar el artefacto** y lo conecta con el Nginx que ya sabe montar. La misma aplicación, **«Comandas»**, existe en cuatro tecnologías (Java/WAR en Tomcat, PHP en PHP-FPM, Django en Gunicorn y .NET en Kestrel) y en dos versiones (**v1** sin base de datos en 4.1; **v2** con MariaDB en 4.2). Cada una tiene una página `/estado` que muestra en verde o rojo si el servidor está bien configurado. Tomcat se estudia a fondo (lo exige el RA3); las otras tres, por comparación. En la práctica: **Tomcat obligatorio y una pila más a elegir**.
 
-**Objetivo:** instalar un servidor de aplicaciones Java, entender su estructura, desplegar aplicaciones en él y configurar su seguridad.
+### 4.1 Del artefacto al servidor de aplicaciones
 
-**Contenidos de teoría**
+**Objetivo:** dado un artefacto y su hoja de requisitos, levantar en Docker el servidor de aplicaciones que lo ejecuta, configurarlo desde fuera y publicarlo detrás de Nginx, en Java (a fondo), PHP, Django y .NET.
 
-1. **Repaso:** servidor web frente a servidor de aplicaciones (bloque 2.2) y el panorama de servidores (Tomcat, Jetty, WildFly, GlassFish; Gunicorn, PHP-FPM y Node.js en otros lenguajes).
-2. **Tomcat**
-   - Requisitos: Java (JDK o JRE) y versiones compatibles.
-   - **Aviso importante:** Tomcat 10 y posteriores usan Jakarta EE (`jakarta.*`). Las aplicaciones antiguas (`javax.*`) necesitan Tomcat 9 o una migración. Es un error muy frecuente.
-   - Instalación por paquete, desde el archivo oficial o con la imagen Docker `tomcat`.
-   - Componentes: *Server*, *Service*, *Connector*, *Engine*, *Host* y *Context*, y cómo se reflejan en `server.xml`.
-   - Estructura: `bin/`, `conf/` (`server.xml`, `tomcat-users.xml`, `web.xml`, `context.xml`), `webapps/`, `logs/` (`catalina.out`), `lib/` (**bibliotecas compartidas**, como los *drivers* JDBC), `work/`.
-   - Puertos y conectores: 8080 (HTTP) y 8005 (apagado); el conector AJP viene desactivado por defecto.
-3. **Aplicaciones web Java:** el formato **WAR** y su estructura (`WEB-INF/`, `web.xml` como **descriptor de despliegue**, `lib/`, `classes/`) frente al **JAR ejecutable de Spring Boot**, con Tomcat embebido (bloque 2.2). Componentes web: *servlets*, JSP y filtros.
-4. **Formas de desplegar**
-   - Copiar el WAR en `webapps/` (*autoDeploy*).
-   - Con la aplicación **Manager** (`/manager/html`), que exige definir roles en `tomcat-users.xml`.
-   - Rutas de contexto: el nombre del WAR determina la URL.
-5. **Seguridad del servidor de aplicaciones**
-   - **Realms (dominios de seguridad):** `UserDatabaseRealm` (`tomcat-users.xml`), `DataSourceRealm` y `JNDIRealm` (LDAP, se usa en 4.2.1); roles y `security-constraint` en `web.xml`.
-   - **Válvulas como filtros de solicitudes:** `RemoteAddrValve` (restringir por IP) y `AccessLogValve` (log de acceso).
-   - **SSL/TLS en Tomcat:** conector HTTPS con *keystore* (`keytool`) frente a terminar TLS en Nginx (3.2.2). Cuándo tiene sentido cada uno.
-   - No exponer el Manager, eliminar las aplicaciones de ejemplo en producción y no ejecutar Tomcat como `root`.
-6. **Trampas habituales con Docker:** la imagen oficial trae `webapps/` vacía (las aplicaciones de ejemplo están en `webapps.dist/`), y el Manager solo admite conexiones desde `localhost` por defecto (válvula `RemoteAddrValve` en `context.xml`).
-7. **Logs y diagnóstico:** `catalina.out`, logs de acceso y errores típicos de despliegue.
+**Contenidos de teoría** (3 sesiones: S1 §1–4, S2 §5–8, S3 §9–12)
 
-**Práctica (1 h):** levantar Tomcat con Docker en la VM (sin publicar el 8080 a Internet: se accede por un túnel SSH, `ssh -L 8080:localhost:8080 daw`), desplegar el WAR de ejemplo oficial copiándolo a `webapps/`, configurar un usuario y un rol para el Manager y desplegar un segundo WAR desde la interfaz, proteger una ruta de la aplicación con `security-constraint`, y localizar en los logs un despliegue fallido.
+1. **El encargo:** desarrollo entrega el artefacto y los requisitos; sistemas pone el entorno. La receta de seis preguntas: qué servidor, qué imagen, dónde va el artefacto, qué configuración va fuera, qué puerto y protocolo, y cómo se conecta con Nginx.
+2. **Servidores de aplicaciones: el modelo común.** Repaso del 2.2 y panorama (Tomcat, Jetty, WildFly, GlassFish; PHP-FPM; Gunicorn/uWSGI/Uvicorn; Kestrel); contenedor de *servlets* frente a Jakarta EE completo; el contrato (Servlet, FastCGI, WSGI).
+3. **Tomcat:** versiones de Java y **`javax` frente a `jakarta`**; instalación (paquete, archivo, imagen `tomcat:10.1-jdk17`); estructura (`bin/`, `conf/`, `webapps/`, `lib/` compartida, `logs/`, `work/`); componentes *Server/Service/Connector/Engine/Host/Context* en `server.xml`; puertos 8080 y 8005, AJP desactivado (Ghostcat); trampas de la imagen (`webapps/` vacía, `webapps.dist/`, se ejecuta como `root`).
+4. **El WAR:** estructura (`WEB-INF/`, `web.xml` como descriptor de despliegue, `classes/`, `lib/`), componentes web (*servlets*, JSP, filtros, *listeners*), WAR frente a JAR ejecutable de Spring Boot, y la trampa `javax` (se despliega «bien» y da 404; `webapps-javaee/` la migra sola).
+5. **Desplegar en Tomcat:** copiar a `webapps/` (ruta de contexto = nombre del WAR, `ROOT.war`), volumen o imagen propia; el **Manager** (roles `manager-gui`/`manager-script`, `RemoteCIDRValve` que solo admite `localhost`, túnel SSH, despliegue con `/manager/text/deploy`); logs.
+6. **Configurar sin tocar el artefacto:** `conf/Catalina/localhost/<app>.xml` (`<Environment>`), variables de entorno en la configuración (`EnvironmentPropertySource`), `JAVA_OPTS`.
+7. **Seguridad:** *realms* (`UserDatabaseRealm`, `DataSourceRealm`, `JNDIRealm`, `LockOutRealm`); `security-constraint` en `web.xml` (desarrollo) frente a usuarios y roles en `tomcat-users.xml` (sistemas); válvulas (`RemoteAddrValve`/`RemoteCIDRValve`, `AccessLogValve`, `RemoteIpValve`, `ErrorReportValve`); TLS con *keystore* frente a TLS en Nginx; bastionado.
+8. **Tomcat detrás de Nginx:** `proxy_pass`, sin publicar el 8080, `RemoteIpValve` para la IP real y el esquema, estáticos dentro del WAR, aplicación en la raíz, 502.
+9. **PHP-FPM:** el artefacto es código fuente (`public/`, `vendor/`); FPM habla **FastCGI** en el 9000 (`fastcgi_pass`, `SCRIPT_FILENAME`); no sirve estáticos (Nginx y FPM comparten el código); la imagen no trae `php.ini`; `REMOTE_ADDR` llega ya con la IP real.
+10. **Django + Gunicorn:** WSGI; `runserver` no es para producción; Gunicorn escucha por defecto en `127.0.0.1` (`--bind 0.0.0.0:8000`); configuración por variables de entorno (`SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`); `collectstatic` + volumen + `alias`; `SECURE_PROXY_SSL_HEADER`.
+11. **ASP.NET Core + Kestrel:** `dotnet publish` (*framework-dependent* frente a *self-contained*), imágenes `sdk` y `aspnet`, puerto 8080, configuración `appsettings.json` < variables `Seccion__Clave`, usuario `app`, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`.
+12. **Las cuatro pilas, cara a cara**, y tabla de diagnóstico síntoma → causa.
 
-**Conceptos clave para el test:** componentes y estructura de Tomcat, ficheros de configuración y su función, `lib/` compartida, WAR frente a JAR ejecutable, descriptor de despliegue, `javax` frente a `jakarta`, roles del Manager, *realms*, válvulas, ruta de contexto y puertos por defecto.
+**Práctica (1 h):** con «Comandas» v1, levantar Tomcat en Docker y desplegar el WAR hasta que `/estado` salga entero en verde: fichero de contexto con el parámetro, usuarios y rol para `/admin`, Manager accesible solo por túnel (despliegue de un segundo WAR, el `javax`, que hay que diagnosticar en los logs) y Nginx delante con `RemoteIpValve`. Después, **una pila más a elegir** (PHP, Django o .NET) con su `docker-compose.yml` y su Nginx.
+
+**Conceptos clave para el test:** la receta de seis preguntas, componentes y estructura de Tomcat, ficheros de configuración y su función, `lib/` compartida, WAR frente a JAR ejecutable, descriptor de despliegue, `javax` frente a `jakarta`, roles y válvula del Manager, *realms*, válvulas, ruta de contexto, puertos por defecto, FastCGI frente a HTTP, quién sirve los estáticos en cada pila y cómo ve cada una la IP real y el HTTPS detrás del proxy.
 
 ---
 
-### 4.1.2 Aplicaciones con base de datos e integración con el proxy
+### 4.2 Aplicaciones con base de datos detrás del proxy
 
-**Objetivo:** desplegar una aplicación completa (aplicación, base de datos y proxy), hacer que las piezas se comuniquen de forma segura y medir su rendimiento.
+**Objetivo:** la v2 del artefacto pide una base de datos: montar la pila completa (Nginx, aplicación y BD) con Docker Compose, conectar cada tecnología con la BD de forma segura, y probar, medir y hacer copias de la aplicación desplegada.
 
-**Contenidos de teoría**
+**Contenidos de teoría** (4 sesiones: S1 §1–4, S2 §5–6, S3 §7–8, S4 §9–12)
 
-1. **La arquitectura de tres capas montada de verdad:** Nginx → Tomcat → base de datos (enlace con las capas del bloque 2.1).
-2. **Conexión de la aplicación con la base de datos**
-   - JDBC, cadenas de conexión, *pool* de conexiones y `DataSource` en `context.xml` (el *driver* va en `lib/`).
-   - **Configuración y secretos fuera del artefacto** (bloque 2.2): variables de entorno y ficheros `.env` (que no se suben al repositorio).
-3. **Sesiones en el servidor de aplicaciones**
-   - Cómo gestiona Tomcat las sesiones (`JSESSIONID`, *timeout* en `web.xml`).
-   - **Sesiones persistentes:** `PersistentManager` con almacenamiento en fichero o en base de datos, para que sobrevivan a un reinicio.
-   - Varias instancias detrás del balanceador: sesiones pegajosas (`ip_hash`) frente a sesiones compartidas (enlace con 3.2.2).
-4. **La base de datos en Docker**
-   - Imágenes `mysql`, `mariadb` o `postgres` y sus variables de inicialización.
-   - Scripts de arranque en `/docker-entrypoint-initdb.d/`.
-   - **Persistencia con volúmenes:** qué pasa si se borra el contenedor sin volumen.
-5. **Docker Compose para la pila completa**
-   - Redes internas: la base de datos no se publica al exterior (y en la VM, además, el NSG solo deja pasar 22/80/443).
-   - Orden de arranque: `depends_on` con `healthcheck` (`condition: service_healthy`).
-6. **Integración con el proxy:** Nginx delante de Tomcat, con HTTPS en Nginx (3.2.1), cabeceras reenviadas (3.2.2), `RemoteIpValve` para que Tomcat vea la IP real, y estáticos servidos por Nginx y lo dinámico por Tomcat.
-7. **Pruebas de funcionamiento y rendimiento de la aplicación desplegada:** una ruta `/health`, `ab` contra una página dinámica frente a una estática y lectura de los tiempos en los logs.
-8. **Copias de seguridad:** `mysqldump` y `pg_dump`, cómo restaurar y la relación con las migraciones y el *rollback* (bloque 2.2).
-9. **Diagnóstico de la pila:** 502 si la aplicación no arranca, errores de conexión a la base de datos y `docker compose logs`.
+1. **Comandas v2:** los requisitos nuevos (BD, recurso de conexión, sesiones persistentes, `/health`).
+2. **Las tres capas montadas de verdad:** Nginx → aplicación → BD; solo Nginx publica puertos (y en la VM, además, el NSG).
+3. **La BD en Docker:** imágenes y variables (`MARIADB_*`, `MYSQL_*`, `POSTGRES_*`), scripts de `/docker-entrypoint-initdb.d/` (solo la primera vez), **persistencia con volúmenes** y qué hace `down -v`; en MariaDB 11 los clientes son `mariadb` y `mariadb-dump`.
+4. **Secretos fuera del artefacto y del repositorio:** `.env` en `.gitignore`, `.env.example`, `docker compose config`, gestores de secretos.
+5. **Conectar cada artefacto con la BD:** Java (JDBC, *pool*, `<Resource>` JNDI en `context.xml`, **el *driver* en `lib/`**), PHP (PDO y la extensión `pdo_mysql`, que la imagen no trae), Django (`DATABASES` y `mysqlclient`) y .NET (`ConnectionStrings__X`).
+6. **Migraciones** (Flyway, `migrate` de Django, EF Core…) frente a `initdb`, y su relación con el *rollback* (2.2).
+7. **Sesiones:** `JSESSIONID` y *timeout* en `web.xml`; **`PersistentManager`** con `FileStore` en un volumen (o `JDBCStore`); dónde guardan las sesiones PHP, Django y .NET; sesiones pegajosas (`ip_hash`) frente a compartidas (3.2.2).
+8. **Docker Compose de la pila completa:** redes `frontal` e `interna` (`internal: true`), la BD sin `ports`, `depends_on` con `condition: service_healthy`, `healthcheck` de cada imagen (no todas traen `curl`), `restart`.
+9. **En la VM:** `app.<alumno>.me`, certificado y `server` con TLS en Nginx, cabeceras reenviadas y el bucle de redirecciones si la aplicación no sabe que llegó por HTTPS.
+10. **Pruebas:** `/health` (*liveness* frente a *readiness*), `ab` contra lo estático frente a lo dinámico, tiempos en los logs (`$upstream_response_time`, `%D`).
+11. **Copias de seguridad:** `mariadb-dump` / `pg_dump` y restauración, copia del volumen con la BD parada, copia antes de migrar.
+12. **Diagnóstico de la pila:** 502, 504, *driver* ausente, `Access denied` (las variables de la BD solo se aplican al crearla), nombre del servicio, datos o sesiones que se pierden, bucle de redirecciones.
 
-**Práctica (1 h):** en la VM, un `docker-compose.yml` con Nginx, la aplicación y la base de datos, servido en `https://app.<alumno>.me`; credenciales en `.env`; volumen persistente; comprobar que los datos y las sesiones sobreviven a un `docker compose down` y `up`; medir con `ab` lo estático frente a lo dinámico; hacer una copia con `mysqldump`; y provocar y diagnosticar un 502 parando la aplicación.
+**Práctica (1 h):** en la VM, un `docker-compose.yml` con Nginx, «Comandas» v2 (Tomcat y la pila elegida en 4.1) y MariaDB, servido en `https://app.<alumno>.me`; credenciales en `.env`; volúmenes persistentes; comprobar que los datos y las sesiones sobreviven a un `docker compose down` y `up`; medir con `ab` lo estático frente a lo dinámico; hacer y restaurar una copia con `mariadb-dump`; y provocar y diagnosticar un 502 parando la aplicación.
 
-**Conceptos clave para el test:** volúmenes y persistencia, `depends_on` frente a `healthcheck`, redes internas de Compose, secretos en variables de entorno, sesiones persistentes, terminación TLS en el proxy, `RemoteIpValve` y copias de seguridad.
+**Conceptos clave para el test:** tres capas y redes internas, volúmenes y persistencia, `initdb`, `depends_on` frente a `healthcheck`, secretos en variables de entorno, *pool* y `DataSource`, dónde va el *driver* en cada pila, migraciones, sesiones persistentes, terminación TLS en el proxy, `/health`, copias de seguridad.
 
 ---
 
-### 4.2.1 FTP, SFTP, SSH, DNS y LDAP
+### 4.3 SSH, FTP, DNS y LDAP
 
 **Objetivo:** conocer los servicios de red que intervienen en un despliegue: transferir ficheros, administrar servidores en remoto, gestionar el dominio y centralizar la autenticación de usuarios.
 
-> Es el apartado más amplio, pero tiene **4 sesiones** en el calendario. Reparto propuesto: **sesión 1** SSH y SFTP (los usarán en 5.2.1); **sesión 2** FTP con vsftpd; **sesión 3** DNS sobre el dominio propio; **sesión 4** LDAP. Si hace falta recortar, FTP se queda en lo imprescindible para el RA4 (anónimo, activo/pasivo, FTPS) y LDAP en el ejemplo de autenticación.
+> Es el apartado más amplio y tiene **3 sesiones** en el calendario, independientes de 4.1 y 4.2. Reparto: **sesión 1** SSH, SFTP/`rsync` y DNS sobre el dominio propio (en la VM); **sesión 2** FTP con vsftpd, FTPS y WebDAV (en local con Docker); **sesión 3** LDAP (en local con Docker). Si hace falta recortar, FTP se queda en lo imprescindible para el RA4 (anónimo, activo/pasivo, FTPS) y LDAP en el ejemplo de autenticación.
 
 **Contenidos de teoría**
 
@@ -533,7 +520,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
    - **Autenticación con claves:** repaso de la clave creada en el dosier (`ssh-keygen -t ed25519`), `ssh-copy-id`, `authorized_keys` y sus permisos. Crear un segundo usuario y darle acceso.
    - Endurecer `sshd_config`: `PasswordAuthentication no` y `PermitRootLogin no`. **En la VM de Azure se ven ataques reales:** `journalctl -u ssh` o `/var/log/auth.log`, y `fail2ban` bloqueándolos.
    - Transferir ficheros: `scp`, `sftp` y `rsync`.
-   - Fichero `~/.ssh/config` y túneles (`ssh -L`), ya usados en 4.1.1.
+   - Fichero `~/.ssh/config` y túneles (`ssh -L`), ya usados en 4.1.
 2. **FTP**
    - Funcionamiento: canal de control (21) y canal de datos; modo **activo** frente a **pasivo**, y por qué el pasivo es el habitual con cortafuegos y NAT (en Azure habría que abrir el rango pasivo en el NSG: por eso se monta en Docker en local).
    - Problema principal: credenciales y datos **sin cifrar**.
@@ -558,13 +545,13 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
    - Ficheros básicos: formato **LDIF** y configuración del servidor (`cn=config`).
    - Herramientas: `ldapsearch`, `ldapadd` y `ldapmodify`; un cliente gráfico (phpLDAPadmin o Apache Directory Studio).
    - **Adaptarlo al despliegue:** una `ou=usuarios` y un grupo `cn=admins` para la aplicación; la cuenta de servicio que usa el servidor web para buscar; y LDAPS o StartTLS para que las contraseñas no viajen en claro.
-   - Integración: Apache con `mod_authnz_ldap` (`AuthLDAPURL`, `Require ldap-group`) protegiendo `/admin` (retoma 3.2.1) y Tomcat con `JNDIRealm` (retoma 4.1.1).
+   - Integración: Apache con `mod_authnz_ldap` (`AuthLDAPURL`, `Require ldap-group`) protegiendo `/admin` (retoma 3.2.1) y Tomcat con `JNDIRealm` (retoma 4.1).
 
 **Práctica (sesiones de 1 h):**
 - *SSH/SFTP:* crear un segundo usuario en la VM con su clave, desactivar el acceso por contraseña, revisar los intentos de acceso en los logs, instalar `fail2ban`, y subir la web estática por SFTP y con `rsync`.
-- *FTP (en local, con Docker):* vsftpd con un usuario enjaulado y acceso anónimo de solo lectura; probar el modo activo y el pasivo con `curl`/`lftp` y con FileZilla; activar FTPS; y publicar una carpeta por WebDAV y abrirla desde el navegador.
+- *FTP (en local, con Docker):* vsftpd con usuarios enjaulados y acceso anónimo de solo lectura; probar el modo activo y el pasivo con `curl`; capturar la contraseña en claro con `tcpdump` y activar FTPS obligatorio; y publicar una carpeta por WebDAV (Apache) y abrirla desde el explorador de archivos.
 - *DNS:* consultar con `dig` los registros A, CNAME, NS, MX y TXT del dominio propio y de uno real, bajar y subir un TTL y medir la propagación, y seguir una resolución con `+trace`.
-- *LDAP:* OpenLDAP en Docker, cargar usuarios y grupos con LDIF, buscar con `ldapsearch` y proteger `/admin` de Apache con `Require ldap-group`.
+- *LDAP:* OpenLDAP en Docker, cargar usuarios, grupos y una cuenta de servicio con LDIF (con su ACL de lectura), buscar con `ldapsearch`, proteger `/admin` de Apache con `Require ldap-group` y el `/admin` del `comandas.war` de 4.1 con `JNDIRealm`; dar de alta y de baja a un usuario y ver el efecto en los dos.
 
 **Conceptos clave para el test:** puertos de cada protocolo, FTP activo frente a pasivo, acceso anónimo y enjaulado, FTPS frente a SFTP, WebDAV, clave pública frente a privada, `authorized_keys`, endurecimiento de SSH, jerarquía y proceso de resolución DNS, tipos de registro DNS con su uso, estructura de un `dn`, LDIF y autenticación centralizada.
 
@@ -632,7 +619,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 
 1. **El job de despliegue**
    - Depende de los anteriores: solo se despliega lo que se ha probado y construido.
-   - **Usuario de despliegue** en la VM (`deploy`, en el grupo `docker`, sin `sudo`) con su propia clave; la clave privada se guarda como **secreto** del repositorio y la huella del servidor como variable (`known_hosts`), sin desactivar la comprobación de la huella (4.2.1).
+   - **Usuario de despliegue** en la VM (`deploy`, en el grupo `docker`, sin `sudo`) con su propia clave; la clave privada se guarda como **secreto** del repositorio y la huella del servidor como variable (`known_hosts`), sin desactivar la comprobación de la huella (4.3).
    - Dos estrategias:
      - **Con contenedores:** conectar por SSH y ejecutar `docker compose pull` y `docker compose up -d` con la nueva etiqueta.
      - **Sin contenedores:** copiar ficheros con `rsync` o SFTP (por ejemplo, una web estática) y recargar el servicio.
@@ -682,11 +669,11 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 | a) Arquitecturas web: características, ventajas e inconvenientes | 2.1, 2.2 |
 | b) Fundamentos y protocolos de un servidor web | 2.1, 3.1.1 |
 | c) Instalación y configuración básica de servidores web | 2.2 (práctica), 3.1.1 |
-| d) Clasificación de los principales servidores de aplicaciones | 2.2, 4.1.1 |
-| e) Instalación y configuración básica de servidores de aplicaciones | 4.1.1 |
-| f) Pruebas de funcionamiento de servidores web y de aplicaciones | 3.1.1, 3.2.2, 4.1.2 |
-| g) Estructura y recursos de una aplicación web | 2.2, 4.1.1 (WAR y descriptor de despliegue) |
-| h) Requerimientos del proceso de implantación | 2.2, 3.0, 4.1.2 |
+| d) Clasificación de los principales servidores de aplicaciones | 2.2, 4.1 |
+| e) Instalación y configuración básica de servidores de aplicaciones | 4.1 |
+| f) Pruebas de funcionamiento de servidores web y de aplicaciones | 3.1.1, 3.2.2, 4.2 |
+| g) Estructura y recursos de una aplicación web | 2.2, 4.1 (WAR y descriptor de despliegue) |
+| h) Requerimientos del proceso de implantación | 2.2, 3.0, 4.2 |
 | i) Documentación de la instalación y configuración | `README.md` de cada práctica, 5.2.1 |
 
 ### RA2 · Gestiona servidores web con criterios de acceso seguro
@@ -694,54 +681,54 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 | Criterio | Apartados |
 |----------|-----------|
 | a) Parámetros de administración más importantes | 3.1.1 |
-| b) Módulos: activación y configuración | 3.1.1 (módulos dinámicos de Nginx con `load_module`: `image_filter`, `njs`), 3.1.2 (`mod_rewrite`), 3.2.1 (`mod_ssl`), 3.2.2 (`mod_proxy`, `mod_deflate`, `mod_status`), 4.2.1 (`mod_dav`, `mod_authnz_ldap`) |
+| b) Módulos: activación y configuración | 3.1.1 (módulos dinámicos de Nginx con `load_module`: `image_filter`, `njs`), 3.1.2 (`mod_rewrite`), 3.2.1 (`mod_ssl`), 3.2.2 (`mod_proxy`, `mod_deflate`, `mod_status`), 4.3 (`mod_dav`, `mod_authnz_ldap`) |
 | c) Sitios virtuales | 3.1.2 |
-| d) Autenticación y control de acceso | 3.2.1, 4.2.1 (LDAP) |
+| d) Autenticación y control de acceso | 3.2.1, 4.3 (LDAP) |
 | e) Obtención e instalación de certificados digitales | 3.2.1 (Let's Encrypt y PositiveSSL) |
 | f) Comunicaciones seguras entre cliente y servidor | 3.2.1 (TLS, HSTS, redirección a HTTPS) |
 | g) Pruebas de funcionamiento y rendimiento | 3.2.2 (`ab`, logs, GoAccess) |
 | h) Documentación de configuración, administración segura y recomendaciones | `README.md` de las prácticas de UD3 |
-| i) Ajustes para implantar aplicaciones en el servidor web | 3.2.2 (proxy inverso), 4.1.2 |
+| i) Ajustes para implantar aplicaciones en el servidor web | 3.2.2 (proxy inverso), 4.2 |
 
 ### RA3 · Implanta aplicaciones web en servidores de aplicaciones de forma segura
 
 | Criterio | Apartados |
 |----------|-----------|
-| a) Componentes y servicios del servidor de aplicaciones | 4.1.1 |
-| b) Archivos de configuración y bibliotecas compartidas | 4.1.1 (`conf/`, `lib/`), 4.1.2 (*driver* JDBC) |
-| c) Cooperación con el servidor web | 4.1.2 (Nginx delante de Tomcat, `RemoteIpValve`) |
-| d) Mecanismos de seguridad | 4.1.1 (*realms*, válvulas, conector TLS, Manager) |
-| e) Componentes web | 4.1.1 (*servlets*, JSP, filtros) |
-| f) Ajustes para el despliegue | 4.1.1, 4.1.2 |
-| g) Pruebas de funcionamiento y rendimiento de la aplicación desplegada | 4.1.2 (`/health`, `ab`) |
+| a) Componentes y servicios del servidor de aplicaciones | 4.1 |
+| b) Archivos de configuración y bibliotecas compartidas | 4.1 (`conf/`, `lib/`), 4.2 (*driver* JDBC) |
+| c) Cooperación con el servidor web | 4.2 (Nginx delante de Tomcat, `RemoteIpValve`) |
+| d) Mecanismos de seguridad | 4.1 (*realms*, válvulas, conector TLS, Manager) |
+| e) Componentes web | 4.1 (*servlets*, JSP, filtros) |
+| f) Ajustes para el despliegue | 4.1, 4.2 |
+| g) Pruebas de funcionamiento y rendimiento de la aplicación desplegada | 4.2 (`/health`, `ab`) |
 | h) Documentación de administración del servidor de aplicaciones | `README.md` de las prácticas de 4.1 |
-| i) Documentación del despliegue | 4.1.2, 5.2.1 |
+| i) Documentación del despliegue | 4.2, 5.2.1 |
 
 ### RA4 · Administra servidores de transferencia de archivos
 
 | Criterio | Apartados |
 |----------|-----------|
-| a) Instalación y configuración | 4.2.1 (vsftpd) |
-| b) Usuarios y grupos para el acceso remoto | 4.2.1 (vsftpd y usuarios SSH) |
-| c) Acceso anónimo | 4.2.1 |
-| d) Modo activo y pasivo | 4.2.1 |
-| e) Clientes en línea de comandos y gráficos | 4.2.1 (`lftp`/`curl`, FileZilla, `sftp`) |
-| f) Protocolo seguro de transferencia | 4.2.1 (SFTP y FTPS), 5.2.1 |
-| g) Transferencia integrada en servidores web | 4.2.1 (WebDAV) |
-| h) El navegador como cliente | 4.2.1 (WebDAV y cliente web; FTP retirado de los navegadores) |
-| i) Documentación del servicio | `README.md` de la práctica de 4.2.1 |
+| a) Instalación y configuración | 4.3 (vsftpd) |
+| b) Usuarios y grupos para el acceso remoto | 4.3 (vsftpd y usuarios SSH) |
+| c) Acceso anónimo | 4.3 |
+| d) Modo activo y pasivo | 4.3 |
+| e) Clientes en línea de comandos y gráficos | 4.3 (`lftp`/`curl`, FileZilla, `sftp`) |
+| f) Protocolo seguro de transferencia | 4.3 (SFTP y FTPS), 5.2.1 |
+| g) Transferencia integrada en servidores web | 4.3 (WebDAV) |
+| h) El navegador como cliente | 4.3 (WebDAV y cliente web; FTP retirado de los navegadores) |
+| i) Documentación del servicio | `README.md` de la práctica de 4.3 |
 
 ### RA5 · Verifica la ejecución de aplicaciones web comprobando los servicios de red
 
 | Criterio | Apartados |
 |----------|-----------|
-| a) Sistemas de nombres jerárquicos | 2.1, 4.2.1 |
-| b) Configuración del servidor de nombres según la aplicación | 3.0, 3.1.2, 3.2.1 (DCV), 4.2.1 (sobre el dominio propio) |
-| c) Función, elementos y estructura del servicio de directorio | 4.2.1 |
-| d) Configuración y personalización del servicio de directorio | 4.2.1 (LDIF, `ou` y grupos) |
-| e) El directorio como autenticación centralizada | 4.2.1 |
-| f) Parámetros del directorio para validar usuarios de la aplicación | 4.2.1 (`mod_authnz_ldap`, `JNDIRealm`) |
-| g) Documentación de las adaptaciones en los servicios de red | `README.md` de la práctica de 4.2.1 |
+| a) Sistemas de nombres jerárquicos | 2.1, 4.3 |
+| b) Configuración del servidor de nombres según la aplicación | 3.0, 3.1.2, 3.2.1 (DCV), 4.3 (sobre el dominio propio) |
+| c) Función, elementos y estructura del servicio de directorio | 4.3 |
+| d) Configuración y personalización del servicio de directorio | 4.3 (LDIF, `ou` y grupos) |
+| e) El directorio como autenticación centralizada | 4.3 |
+| f) Parámetros del directorio para validar usuarios de la aplicación | 4.3 (`mod_authnz_ldap`, `JNDIRealm`) |
+| g) Documentación de las adaptaciones en los servicios de red | `README.md` de la práctica de 4.3 |
 
 ### RA6 · Elabora la documentación de la aplicación web con herramientas de documentación y control de versiones
 
