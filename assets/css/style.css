@@ -495,3 +495,11 @@ html.nav-collapsed .icon-btn svg { transform: rotate(180deg); }
   html.nav-collapsed .tree { display: none; }
   .content { padding: 24px 20px 60px; }
 }
+
+/* Casilla destacada en verde (p. ej. examen de recuperación) */
+.cal-table td.cal-recup {
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 800;
+  box-shadow: inset 3px 0 0 #16a34a;
+}
