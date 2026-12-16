@@ -31,9 +31,9 @@ Semanas numeradas según el calendario de `index.md`.
 | 14     | **4.1** Del artefacto al servidor de aplicaciones                   | Hacer funcionar un artefacto ajeno (Java, PHP, Django, .NET) sin tocarlo | Tomcat y otra pila en Docker, detrás de Nginx        |
 | 15     | **4.2** Aplicaciones con base de datos detrás del proxy             | El artefacto pide una base de datos: aplicación + BD + Nginx       | Pila completa con Docker Compose en la VM                 |
 | 16     | **4.3** SSH, FTP, DNS y LDAP                                      | Transferir ficheros, administrar en remoto, nombres y usuarios centralizados | Claves SSH, vsftpd, DNS del dominio propio y LDAP |
-| 17     | **5.1.1** Fundamentos de DevOps y primer workflow                   | Automatizar lo que hacíamos a mano                                 | Primer workflow de GitHub Actions                         |
-| 18     | **5.1.2** Artefactos, imágenes Docker y tests en el pipeline        | Construir y publicar solo lo que pasa los tests                    | Pipeline que prueba, construye y publica una imagen       |
-| 19     | **5.2.1** Despliegue por SSH, documentación y proyecto integrador   | El pipeline despliega solo en el servidor y publica la documentación | Despliegue automático en la VM de Azure y documentación |
+| 17     | **5.1** Fundamentos de DevOps y primer workflow                   | Automatizar lo que hacíamos a mano                                 | Primer workflow de GitHub Actions                         |
+| 18     | **5.2** Artefactos, imágenes Docker y tests en el pipeline        | Construir y publicar solo lo que pasa los tests                    | Pipeline que prueba, construye y publica una imagen       |
+| 19     | **5.3** Despliegue por SSH, documentación y proyecto integrador   | El pipeline despliega solo en el servidor y publica la documentación | Despliegue automático en la VM de Azure y documentación |
 
 ### Cómo encaja cada unidad
 
@@ -64,7 +64,7 @@ Una **misma aplicación** que se va completando semana a semana y que termina si
 | 3.2.2 | Nginx delante de un backend (puede reutilizarse httpbin o la app de la práctica 2.2) |
 | 4.1 – 4.2 | La aplicación «Comandas» (WAR en Tomcat y otra pila: PHP, Django o .NET) en su servidor de aplicaciones, con base de datos y detrás de Nginx |
 | 4.3 | Se administra y se actualiza en remoto por SSH/SFTP; el dominio se revisa con DNS y `/admin` valida contra LDAP |
-| 5.1.1 – 5.2.1 | Todo lo anterior se construye, se prueba y se despliega automáticamente en la VM |
+| 5.1 – 5.3 | Todo lo anterior se construye, se prueba y se despliega automáticamente en la VM |
 
 Ventaja: el alumnado entiende cada pieza como parte de un todo, y en el proyecto integrador no empieza de cero.
 
@@ -84,9 +84,9 @@ La analogía empieza en las presentaciones de la UD2 y continúa en las siguient
 | 4.1 | La **receta empaquetada** (el artefacto) llega del obrador y hay que **contratar al cocinero que sabe prepararla** (servidor de aplicaciones): cada cocina —Java, PHP, Python, .NET— tiene el suyo |
 | 4.2 | **La despensa** (base de datos) y el pasillo entre cocina y despensa |
 | 4.3 | El **sumiller** (FTP/SFTP), la **llave de la puerta trasera** (SSH), la **guía de restaurantes** (DNS) y el **registro de empleados de la cadena** (LDAP: una sola ficha sirve en todos los locales) |
-| 5.1.1 | Una **cadena de restaurantes** donde cada receta nueva pasa un control de calidad automático (CI) |
-| 5.1.2 | **Lotes envasados y etiquetados** (artefactos) que solo salen si superan la cata (tests) |
-| 5.2.1 | **Abrir un local nuevo de forma automática** y el **manual de la franquicia** (documentación); el proyecto integrador es inaugurar tu propio restaurante |
+| 5.1 | Una **cadena de restaurantes** donde cada receta nueva pasa un control de calidad automático (CI) |
+| 5.2 | **Lotes envasados y etiquetados** (artefactos) que solo salen si superan la cata (tests) |
+| 5.3 | **Abrir un local nuevo de forma automática** y el **manual de la franquicia** (documentación); el proyecto integrador es inaugurar tu propio restaurante |
 
 ---
 
@@ -96,7 +96,7 @@ La analogía empieza en las presentaciones de la UD2 y continúa en las siguient
 
 | Recurso | Oferta | Uso en el módulo |
 |---------|--------|------------------|
-| **Microsoft Azure** (Azure for Students) | Más de 25 servicios gratuitos y 100 $ de crédito, sin tarjeta. Solo para mayores de 18 años. Se activa con el correo `@alu.edu.gva.es`, sin necesidad del Pack | Una **VM Linux** por alumno, **la misma del Proyecto Intermodular**: el servidor de producción desde 3.1.1 hasta 5.2.1 |
+| **Microsoft Azure** (Azure for Students) | Más de 25 servicios gratuitos y 100 $ de crédito, sin tarjeta. Solo para mayores de 18 años. Se activa con el correo `@alu.edu.gva.es`, sin necesidad del Pack | Una **VM Linux** por alumno, **la misma del Proyecto Intermodular**: el servidor de producción desde 3.1.1 hasta 5.3 |
 | **Namecheap** | Dominio `.me` gratis 1 año y un certificado SSL (PositiveSSL) gratis 1 año | El **dominio `<alumno>.me`** desde 3.1.1; el certificado se activa en 3.2.1 |
 
 Todo se prepara **antes de 3.1.1**, en el Proyecto Intermodular, con estas guías:
@@ -136,7 +136,7 @@ DNS en Namecheap: <alumno>.me, www, tienda… → IP de la VM
 - **Coste:** la VM de tamaño gratuito tiene 750 h al mes (una VM encendida todo el mes). Una segunda VM o un tamaño mayor gastan crédito, y la IP pública cuesta unos 3,6 $ al mes. **Despliegue usa la misma VM que el Proyecto, no una segunda.** El dosier 1 configura una **alerta de presupuesto** y pide **no activar el apagado automático** (la VM tiene que estar encendida para renovar certificados y recibir despliegues).
 - **Tamaño y arquitectura:** la vía de *Servicios gratuitos* propone B2ats v2 (x64) o B2pts v2 (**Arm**). Quien tenga una VM Arm tendrá que construir sus imágenes también para `linux/arm64` en la UD5; el dosier 1 le pide que lo apunte.
 - **Caducidad:** el crédito de Azure, el dominio y el certificado duran 12 meses. Hay que **desactivar la renovación automática del dominio** (después del primer año cuesta unos 20 $).
-- **Plan B** para quien no pueda usar Azure (menor de 18 años, cuenta de estudiante sin verificar): VM local con Ubuntu Server (VirtualBox o UTM) y dominio simulado en `hosts`. Pierde Let's Encrypt y el despliegue desde GitHub Actions; en 5.2.1 se sustituye por un *self-hosted runner*.
+- **Plan B** para quien no pueda usar Azure (menor de 18 años, cuenta de estudiante sin verificar): VM local con Ubuntu Server (VirtualBox o UTM) y dominio simulado en `hosts`. Pierde Let's Encrypt y el despliegue desde GitHub Actions; en 5.3 se sustituye por un *self-hosted runner*.
 
 ---
 
@@ -209,7 +209,7 @@ DNS en Namecheap: <alumno>.me, www, tienda… → IP de la VM
 
 **Contenidos de teoría**
 
-1. **El problema:** «en mi máquina funciona», la separación entre equipos y la cultura DevOps (se retoma en 5.1.1).
+1. **El problema:** «en mi máquina funciona», la separación entre equipos y la cultura DevOps (se retoma en 5.1).
 2. **Contenedores frente a máquinas virtuales:** virtualizar el hardware frente a virtualizar el sistema operativo, y cómo se combinan (que es justo lo que se hará en la VM de Azure).
 3. **Imagen frente a contenedor**, y el contenedor como imagen + PID 1.
 4. **Arquitectura de Docker:** cliente, *daemon* y registros (Docker Hub). Cuidado con la etiqueta `latest`.
@@ -528,7 +528,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
    - Clientes: en línea de comandos (`ftp`, `lftp`, `curl ftp://…`) y gráficos (FileZilla).
    - **El navegador como cliente:** Chrome y Firefox retiraron el soporte de FTP en 2021. Hoy se cubre con clientes web o con servicios de transferencia integrados en el servidor web.
    - **Transferencia integrada en el servidor web:** **WebDAV** con `mod_dav` en Apache (o `dav` en Nginx), protegido con HTTPS y autenticación, y accesible desde el navegador y desde el explorador de archivos.
-   - Uso de la transferencia de ficheros en el despliegue: subir una web estática (y su automatización en 5.2.1).
+   - Uso de la transferencia de ficheros en el despliegue: subir una web estática (y su automatización en 5.3).
 3. **FTPS frente a SFTP**
    - FTPS: FTP sobre TLS (explícito por el 21 o implícito por el 990); `ssl_enable` en vsftpd.
    - SFTP: un protocolo distinto, que funciona **sobre SSH** (puerto 22).
@@ -559,7 +559,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 
 ## 8. Unidad 5 · Integración y despliegue continuos (CI/CD)
 
-### 5.1.1 Fundamentos de DevOps y primer workflow
+### 5.1 Fundamentos de DevOps y primer workflow
 
 **Objetivo:** entender qué es DevOps y crear una primera automatización con GitHub Actions.
 
@@ -586,7 +586,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 
 ---
 
-### 5.1.2 Artefactos, imágenes Docker y tests en el pipeline
+### 5.2 Artefactos, imágenes Docker y tests en el pipeline
 
 **Objetivo:** que el pipeline pruebe la aplicación, construya un artefacto versionado y lo publique solo si los tests pasan.
 
@@ -611,7 +611,7 @@ Cada alumno o alumna sigue las guías del Proyecto (`proyectos/maquina-remota.md
 
 ---
 
-### 5.2.1 Despliegue por SSH, documentación y proyecto integrador
+### 5.3 Despliegue por SSH, documentación y proyecto integrador
 
 **Objetivo:** cerrar el ciclo con un despliegue automático en la VM de Azure, publicar la documentación del proyecto y presentar el proyecto integrador.
 
@@ -674,7 +674,7 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 | f) Pruebas de funcionamiento de servidores web y de aplicaciones | 3.1.1, 3.2.2, 4.2 |
 | g) Estructura y recursos de una aplicación web | 2.2, 4.1 (WAR y descriptor de despliegue) |
 | h) Requerimientos del proceso de implantación | 2.2, 3.0, 4.2 |
-| i) Documentación de la instalación y configuración | `README.md` de cada práctica, 5.2.1 |
+| i) Documentación de la instalación y configuración | `README.md` de cada práctica, 5.3 |
 
 ### RA2 · Gestiona servidores web con criterios de acceso seguro
 
@@ -702,7 +702,7 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 | f) Ajustes para el despliegue | 4.1, 4.2 |
 | g) Pruebas de funcionamiento y rendimiento de la aplicación desplegada | 4.2 (`/health`, `ab`) |
 | h) Documentación de administración del servidor de aplicaciones | `README.md` de las prácticas de 4.1 |
-| i) Documentación del despliegue | 4.2, 5.2.1 |
+| i) Documentación del despliegue | 4.2, 5.3 |
 
 ### RA4 · Administra servidores de transferencia de archivos
 
@@ -713,7 +713,7 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 | c) Acceso anónimo | 4.3 |
 | d) Modo activo y pasivo | 4.3 |
 | e) Clientes en línea de comandos y gráficos | 4.3 (`lftp`/`curl`, FileZilla, `sftp`) |
-| f) Protocolo seguro de transferencia | 4.3 (SFTP y FTPS), 5.2.1 |
+| f) Protocolo seguro de transferencia | 4.3 (SFTP y FTPS), 5.3 |
 | g) Transferencia integrada en servidores web | 4.3 (WebDAV) |
 | h) El navegador como cliente | 4.3 (WebDAV y cliente web; FTP retirado de los navegadores) |
 | i) Documentación del servicio | `README.md` de la práctica de 4.3 |
@@ -734,12 +734,12 @@ Resultados de aprendizaje y criterios de evaluación del módulo 0614 (RD 686/20
 
 | Criterio | Apartados |
 |----------|-----------|
-| a) Herramientas de generación de documentación | 5.2.1 |
-| b) Documentar componentes con los generadores de cada plataforma | 5.2.1 (Javadoc y similares) |
-| c) Diferentes formatos | 5.2.1 (Markdown, HTML y PDF) |
-| d) Herramientas colaborativas | 1.1.3 (*pull requests*), 5.2.1 (wiki, GitHub Pages) |
+| a) Herramientas de generación de documentación | 5.3 |
+| b) Documentar componentes con los generadores de cada plataforma | 5.3 (Javadoc y similares) |
+| c) Diferentes formatos | 5.3 (Markdown, HTML y PDF) |
+| d) Herramientas colaborativas | 1.1.3 (*pull requests*), 5.3 (wiki, GitHub Pages) |
 | e) Instalar, configurar y usar un sistema de control de versiones | 1.1.1 – 1.1.3 |
-| f) Accesibilidad y seguridad de lo almacenado en el control de versiones | 1.1.1 (`.gitignore`), 1.1.3 (tokens y repositorios privados), 5.2.1 |
+| f) Accesibilidad y seguridad de lo almacenado en el control de versiones | 1.1.1 (`.gitignore`), 1.1.3 (tokens y repositorios privados), 5.3 |
 | g) Documentar la instalación y uso del control de versiones | 1.1.3, `README.md` del repositorio del proyecto |
 
 > **Criterios de documentación** (RA1 i, RA2 h, RA3 h–i, RA4 i, RA5 g, RA6 g): cada práctica de UD3 y UD4 se entrega con un `README.md` en el repositorio del alumno que explique qué se ha instalado, cómo se ha configurado y qué recomendaciones de uso seguro se aplican. Ese conjunto de `README.md` es la base de la documentación del proyecto integrador.

@@ -205,17 +205,11 @@ nav:
         title: "UD5 · DevOps, CI/CD y GitHub Actions"
         blocks:
           - id: u5b1
-            title: "5.1 CI/CD con GitHub Actions"
-            subs:
-              - id: u5b1s1
-                title: "5.1.1 Fundamentos de DevOps y primer workflow"
-              - id: u5b1s2
-                title: "5.1.2 Artefactos, imágenes Docker y tests en el pipeline"
+            title: "5.1 Fundamentos de DevOps y primer workflow"
           - id: u5b2
-            title: "5.2 Despliegue continuo"
-            subs:
-              - id: u5b2s1
-                title: "5.2.1 Despliegue por SSH/SFTP y proyecto integrador"
+            title: "5.2 Artefactos, imágenes Docker y tests en el pipeline"
+          - id: u5b3
+            title: "5.3 Despliegue por SSH/SFTP y proyecto integrador"
   - id: digitalizacion
     title: "Digitalización"
     units:

@@ -72,7 +72,7 @@ chmod 600 ~/.ssh/authorized_keys
 
 ### 1.3 Un segundo usuario
 
-En la VM entras como `azureuser`. Para dar acceso a otra persona (o a un proceso de despliegue, en 5.2) **se le crea su usuario y su clave**; nunca se comparte la tuya:
+En la VM entras como `azureuser`. Para dar acceso a otra persona (o a un proceso de despliegue, en 5.3) **se le crea su usuario y su clave**; nunca se comparte la tuya:
 
 ```bash
 sudo adduser --disabled-password --gecos "" deploy
